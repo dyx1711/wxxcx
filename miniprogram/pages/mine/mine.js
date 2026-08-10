@@ -60,6 +60,8 @@ Page({
     isLoggedIn: false,
     userInfo: null,
     logging: false,
+    visitorOpenid: '',
+    visitorEntering: false,
     subscribeLoading: false,
     subscribeLoadingType: '',
     subscribeConfigured: false,
@@ -72,6 +74,10 @@ Page({
   },
 
   onShow() {
+    if (app.isVisitor()) {
+      wx.switchTab({ url: '/pages/index/index' })
+      return
+    }
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 })
     }
@@ -95,14 +101,7 @@ Page({
         this.loadSubscribeStatus()
         wx.showToast({ title: '登录成功', icon: 'success' })
       } else if (res.code === 403 && res.data && res.data.openid) {
-        wx.showModal({
-          title: '未加入白名单',
-          content: `请把 OpenID 发给管理员：${res.data.openid}`,
-          confirmText: '复制',
-          success: modal => {
-            if (modal.confirm) wx.setClipboardData({ data: res.data.openid })
-          }
-        })
+        this.setData({ visitorOpenid: res.data.openid })
       } else {
         wx.showToast({ title: res.message || '无权限，请联系管理员', icon: 'none' })
       }
@@ -111,6 +110,39 @@ Page({
       wx.showToast({ title: '登录失败，请重试', icon: 'none' })
     }
     this.setData({ logging: false })
+  },
+
+  copyOpenid() {
+    if (this.data.visitorOpenid) wx.setClipboardData({ data: this.data.visitorOpenid })
+  },
+
+  handleVisitorEntry() {
+    if (!this.data.visitorOpenid || this.data.visitorEntering) return
+    wx.showModal({
+      title: '访问者模式说明',
+      content: '访问者仅能浏览指定设备和基本信息，维修指南文件可以打开，其余功能不可用。完整体验请告知管理员您的 OpenID。',
+      confirmText: '继续进入',
+      success: res => {
+        if (res.confirm) this.enterVisitor()
+      }
+    })
+  },
+
+  async enterVisitor() {
+    this.setData({ visitorEntering: true })
+    try {
+      const res = await api.enterVisitor()
+      if (res.code !== 0 || !res.data) {
+        wx.showToast({ title: res.message || '进入失败，请重试', icon: 'none' })
+        return
+      }
+      app.setUserInfo(res.data)
+      wx.switchTab({ url: '/pages/index/index' })
+    } catch (e) {
+      wx.showToast({ title: '进入失败，请重试', icon: 'none' })
+    } finally {
+      this.setData({ visitorEntering: false })
+    }
   },
 
   requireLogin(action) {
@@ -150,6 +182,12 @@ Page({
   goSettings() {
     this.requireLogin(() => {
       wx.navigateTo({ url: '/pages/settings/settings' })
+    })
+  },
+
+  goAiLogs() {
+    this.requireLogin(() => {
+      wx.navigateTo({ url: '/pages/ai-logs/ai-logs' })
     })
   },
 

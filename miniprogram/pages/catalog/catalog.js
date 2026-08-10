@@ -6,6 +6,8 @@ const app = getApp()
 Page({
   data: {
     isLoggedIn: false,
+    isVisitor: false,
+    accessRole: '',
     keyword: '',
     locations: ['全部'],
     types: ['全部'],
@@ -24,7 +26,9 @@ Page({
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 1 })
+      const tabBar = this.getTabBar()
+      tabBar.setData({ selected: 1 })
+      if (tabBar.syncRole) tabBar.syncRole(app.globalData.userInfo && app.globalData.userInfo.role)
     }
     const isLoggedIn = app.globalData.isLoggedIn
     const mineOnly = app.globalData.catalogMineOnly
@@ -32,10 +36,18 @@ Page({
       app.globalData.catalogMineOnly = false
     }
     const userInfo = app.globalData.userInfo
-    this.setData({ isLoggedIn, mineOnly: !!mineOnly, canEdit: !!(userInfo && userInfo.role === 'admin') })
+    const accessRole = userInfo && userInfo.role || ''
+    const roleChanged = this.data.accessRole !== accessRole
+    this.setData({
+      isLoggedIn,
+      isVisitor: accessRole === 'visitor',
+      accessRole,
+      mineOnly: !!mineOnly,
+      canEdit: !!(userInfo && userInfo.role === 'admin')
+    })
     if (isLoggedIn) {
       wx.setNavigationBarTitle({ title: mineOnly ? '我的设备' : '目录' })
-      if (mineOnly || app.globalData.catalogNeedsRefresh || !this.data.loadedOnce) {
+      if (roleChanged || mineOnly || app.globalData.catalogNeedsRefresh || !this.data.loadedOnce) {
         app.globalData.catalogNeedsRefresh = false
         this.resetAndLoad()
       } else {
@@ -96,7 +108,7 @@ Page({
 
   resetAndLoad() {
     this.setData({ page: 1, hasMore: true, devices: [] })
-    this.loadDevices()
+    return this.loadDevices()
   },
 
   async loadDevices() {
@@ -124,6 +136,9 @@ Page({
           loadingMore: false,
           loadedOnce: true
         })
+      } else {
+        wx.showToast({ title: res.message || '加载失败', icon: 'none' })
+        this.setData({ loading: false, loadingMore: false })
       }
     } catch (e) {
       wx.showToast({ title: '加载失败，点击重试', icon: 'none' })
@@ -131,12 +146,12 @@ Page({
     }
   },
 
-  onPullDownRefresh() {
+  async onPullDownRefresh() {
     if (!app.globalData.isLoggedIn) {
       wx.stopPullDownRefresh()
       return
     }
-    this.resetAndLoad()
+    await this.resetAndLoad()
     wx.stopPullDownRefresh()
   },
 
@@ -152,6 +167,7 @@ Page({
 
   goDeviceDetail(e) {
     const { id } = e.currentTarget.dataset
+    api.prefetchDeviceDetail(id)
     wx.navigateTo({ url: `/pages/device-detail/device-detail?id=${id}` })
   },
 

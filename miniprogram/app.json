@@ -10,6 +10,8 @@
     "pages/my-workorders/my-workorders",
     "pages/maintenance-records/maintenance-records",
     "pages/maintenance-edit/maintenance-edit",
+    "pages/ai-assistant/ai-assistant",
+    "pages/ai-logs/ai-logs",
     "pages/energy-report/energy-report",
     "pages/settings/settings",
     "pages/about/about"
@@ -20,6 +22,11 @@
     "navigationBarTextStyle": "black",
     "backgroundColor": "#F5F5F5",
     "backgroundTextStyle": "dark"
+  },
+  "permission": {
+    "scope.writePhotosAlbum": {
+      "desc": "用于保存设备二维码到相册"
+    }
   },
   "tabBar": {
     "custom": true,

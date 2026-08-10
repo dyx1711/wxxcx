@@ -31,7 +31,8 @@ Page({
     loading: true,
     deviceId: '',
     canEdit: false,
-    canDelete: false
+    canDelete: false,
+    loadedOnce: false
   },
 
   onLoad(options = {}) {
@@ -46,26 +47,33 @@ Page({
   },
 
   onShow() {
-    if (this.data.deviceId || this.data.allRecords.length) {
+    if (this.data.loadedOnce && (this.data.deviceId || this.data.allRecords.length)) {
       this.loadRecords()
     }
   },
 
   async loadRecords() {
-    this.setData({ loading: true })
+    const cached = api.getCachedMaintenanceRecords({ deviceId: this.data.deviceId })
+    if (cached && cached.code === 0) {
+      const allRecords = ((cached.data && cached.data.list) || []).map(decorateRecord)
+      this.setData({ allRecords, loading: false })
+      this.applyFilter()
+    } else {
+      this.setData({ loading: true })
+    }
     try {
       const res = await api.getMaintenanceRecords({ deviceId: this.data.deviceId })
       if (res.code === 0) {
         const allRecords = (res.data.list || []).map(decorateRecord)
-        this.setData({ allRecords, loading: false })
+        this.setData({ allRecords, loading: false, loadedOnce: true })
         this.applyFilter()
       } else {
         wx.showToast({ title: res.message || '加载失败', icon: 'none' })
-        this.setData({ loading: false })
+        this.setData({ loading: false, loadedOnce: true })
       }
     } catch (e) {
       wx.showToast({ title: '加载失败', icon: 'none' })
-      this.setData({ loading: false })
+      this.setData({ loading: false, loadedOnce: true })
     }
   },
 
@@ -88,7 +96,14 @@ Page({
   editRecord(e) {
     if (!this.data.canEdit) return
     const { id } = e.currentTarget.dataset
+    api.prefetchMaintenanceRecord(id)
     wx.navigateTo({ url: `/pages/maintenance-edit/maintenance-edit?id=${id}` })
+  },
+
+  summarizeRecord(e) {
+    const { id } = e.currentTarget.dataset
+    if (!id) return
+    wx.navigateTo({ url: `/pages/ai-assistant/ai-assistant?action=summarizeRecord&recordId=${id}` })
   },
 
   deleteRecord(e) {

@@ -10,6 +10,17 @@
   </view>
 
   <view class="content">
+    <view class="card ai-card" bindtap="goAiSummary">
+      <view class="ai-entry">
+        <view class="ai-entry-icon">AI</view>
+        <view class="ai-entry-main">
+          <text class="ai-entry-title">工单摘要</text>
+          <text class="ai-entry-desc">整理故障原因、处理动作、结果和后续建议</text>
+        </view>
+        <text class="ai-entry-arrow">›</text>
+      </view>
+    </view>
+
     <view class="card" wx:if="{{canManage && users.length && order.status !== 'completed'}}">
       <text class="card-title">管理员派工</text>
       <picker mode="selector" range="{{userLabels}}" value="{{assigneeIndex}}" bindchange="handleDispatch">

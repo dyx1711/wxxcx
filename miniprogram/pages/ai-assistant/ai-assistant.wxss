@@ -1,0 +1,108 @@
+.page {
+  min-height: 100vh;
+  background: #F5F5F5;
+  padding: 32rpx;
+  box-sizing: border-box;
+}
+
+.header {
+  padding: 12rpx 4rpx 28rpx;
+}
+
+.title {
+  display: block;
+  color: #111827;
+  font-size: 40rpx;
+  font-weight: 700;
+}
+
+.subtitle {
+  display: block;
+  margin-top: 12rpx;
+  color: #6B7280;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.question-input {
+  width: 100%;
+  min-height: 220rpx;
+  padding: 22rpx;
+  border-radius: 16rpx;
+  background: #F9FAFB;
+  color: #111827;
+  font-size: 28rpx;
+  line-height: 1.6;
+  box-sizing: border-box;
+}
+
+.preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 20rpx;
+}
+
+.preset {
+  padding: 12rpx 18rpx;
+  border-radius: 999rpx;
+  background: #EFF6FF;
+  color: #1E90FF;
+  font-size: 24rpx;
+}
+
+.submit-btn {
+  margin: 28rpx 0 0;
+  height: 84rpx;
+  line-height: 84rpx;
+  border-radius: 18rpx;
+  background: #111827;
+  color: #FFFFFF;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.submit-btn::after {
+  border: none;
+}
+
+.result-card {
+  margin-top: 24rpx;
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.card-title {
+  color: #111827;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.copy-link {
+  color: #1E90FF;
+  font-size: 24rpx;
+}
+
+.answer-text {
+  display: block;
+  color: #374151;
+  font-size: 28rpx;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.notice {
+  margin-top: 24rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  background: #FFF7ED;
+  color: #C2410C;
+  font-size: 24rpx;
+  line-height: 1.6;
+}

@@ -6,6 +6,7 @@ const db = cloud.database()
 const _ = db.command
 const RECORDS = 'maintenance_records'
 const USERS = 'users'
+const DEVICES = 'devices'
 
 function ok(data) {
   return { code: 0, data }
@@ -114,9 +115,32 @@ exports.main = async (event = {}) => {
 
   if (action === 'list') {
     const query = { deleted: _.neq(true) }
-    if (event.deviceId) query.deviceId = event.deviceId
-    const res = await db.collection(RECORDS).where(query).orderBy('date', 'desc').limit(200).get()
-    const list = await addFileAccessUrls(res.data.map(item => ({ ...item, id: item._id })))
+    let rows = []
+    if (event.deviceId) {
+      query.deviceId = event.deviceId
+      const byIdRes = await db.collection(RECORDS).where(query).orderBy('date', 'desc').limit(200).get()
+      rows = rows.concat(byIdRes.data || [])
+      const deviceRes = await db.collection(DEVICES).doc(event.deviceId).get().catch(() => null)
+      const device = deviceRes && deviceRes.data && !deviceRes.data.deleted ? deviceRes.data : null
+      if (device && device.name) {
+        const byNameRes = await db.collection(RECORDS).where({
+          deleted: _.neq(true),
+          deviceName: device.name
+        }).orderBy('date', 'desc').limit(200).get().catch(() => ({ data: [] }))
+        rows = rows.concat(byNameRes.data || [])
+      }
+    } else {
+      const res = await db.collection(RECORDS).where(query).orderBy('date', 'desc').limit(200).get()
+      rows = res.data
+    }
+    const map = {}
+    rows.forEach(item => {
+      if (item._id) map[item._id] = item
+    })
+    const records = Object.keys(map)
+      .map(id => ({ ...map[id], id }))
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+    const list = await addFileAccessUrls(records)
     return ok({ list, total: list.length })
   }
 

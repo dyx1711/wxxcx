@@ -1,0 +1,21 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+  <view wx:elif="{{!logs.length}}" class="empty">暂无 AI 使用记录</view>
+  <view wx:else class="log-list">
+    <view class="card log-card" wx:for="{{logs}}" wx:key="id">
+      <view class="log-head">
+        <view>
+          <text class="log-title">{{item.actionTitle || item.action}}</text>
+          <text class="log-meta">{{item.userName}} · {{item.createdAtText}}</text>
+        </view>
+        <text class="status status-{{item.status}}">{{item.status === 'success' ? '成功' : '失败'}}</text>
+      </view>
+      <text wx:if="{{item.input}}" class="log-label">输入</text>
+      <text wx:if="{{item.input}}" class="log-text">{{item.input}}</text>
+      <text wx:if="{{item.answer}}" class="log-label">输出</text>
+      <text wx:if="{{item.answer}}" class="log-text answer">{{item.answer}}</text>
+      <text wx:if="{{item.error}}" class="log-error">{{item.error}}</text>
+      <button wx:if="{{item.answer}}" class="copy-btn" data-index="{{index}}" bindtap="copyAnswer">复制结果</button>
+    </view>
+  </view>
+</view>

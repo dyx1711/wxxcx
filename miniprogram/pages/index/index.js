@@ -6,6 +6,12 @@ const app = getApp()
 Page({
   data: {
     isLoggedIn: false,
+    isVisitor: false,
+    identityLoading: false,
+    identityChecked: false,
+    identityError: false,
+    visitorOpenid: '',
+    visitorEntering: false,
     loading: true,
     dateStr: '',
     userInfo: null,
@@ -21,17 +27,106 @@ Page({
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 0 })
+      const tabBar = this.getTabBar()
+      tabBar.setData({ selected: 0 })
+      if (tabBar.syncRole) tabBar.syncRole(app.globalData.userInfo && app.globalData.userInfo.role)
     }
+    const isVisitor = app.isVisitor()
+    const needsIdentityReset = this.data.isLoggedIn && !app.globalData.isLoggedIn
     this.setData({
       isLoggedIn: app.globalData.isLoggedIn,
+      isVisitor,
       userInfo: app.globalData.userInfo,
+      identityChecked: needsIdentityReset ? false : this.data.identityChecked,
+      visitorOpenid: needsIdentityReset ? '' : this.data.visitorOpenid,
       dateStr: formatDate(new Date())
     })
     if (app.globalData.isLoggedIn) {
       this.loadData()
     } else {
       this.setData({ loading: false })
+      this.loadIdentity()
+    }
+  },
+
+  async loadIdentity() {
+    if (this.data.identityLoading || this.data.identityChecked) return
+    this.setData({ identityLoading: true, identityError: false })
+    try {
+      const res = await api.login()
+      if (res.code === 0 && res.data) {
+        app.setUserInfo(res.data)
+        this.setData({
+          isLoggedIn: true,
+          isVisitor: false,
+          userInfo: res.data,
+          identityChecked: true,
+          identityLoading: false
+        })
+        const tabBar = typeof this.getTabBar === 'function' && this.getTabBar()
+        if (tabBar && tabBar.syncRole) tabBar.syncRole(res.data.role)
+        this.loadData()
+        return
+      }
+      if (res.code === 403 && res.data && res.data.openid) {
+        this.setData({
+          visitorOpenid: res.data.openid,
+          identityChecked: true,
+          identityLoading: false
+        })
+        return
+      }
+      this.setData({ identityChecked: true, identityLoading: false, identityError: true })
+    } catch (e) {
+      this.setData({ identityLoading: false, identityError: true })
+    }
+  },
+
+  retryIdentity() {
+    this.setData({ identityChecked: false })
+    this.loadIdentity()
+  },
+
+  copyOpenid() {
+    const openid = this.data.visitorOpenid || this.data.userInfo && this.data.userInfo.openid
+    if (openid) wx.setClipboardData({ data: openid })
+  },
+
+  handleVisitorEntry() {
+    if (!this.data.visitorOpenid || this.data.visitorEntering) return
+    wx.showModal({
+      title: '访问者模式说明',
+      content: '访问者仅能浏览指定设备和基本信息，维修指南文件可以打开，其余功能不可用。完整体验请告知管理员您的 OpenID。',
+      confirmText: '继续进入',
+      success: res => {
+        if (res.confirm) this.enterVisitor()
+      }
+    })
+  },
+
+  async enterVisitor() {
+    this.setData({ visitorEntering: true })
+    try {
+      const res = await api.enterVisitor()
+      if (res.code !== 0 || !res.data) {
+        wx.showToast({ title: res.message || '进入失败，请重试', icon: 'none' })
+        return
+      }
+      app.setUserInfo(res.data)
+      const isVisitor = res.data.role === 'visitor'
+      this.setData({
+        isLoggedIn: true,
+        isVisitor,
+        userInfo: res.data,
+        visitorEntering: false
+      })
+      const tabBar = typeof this.getTabBar === 'function' && this.getTabBar()
+      if (tabBar && tabBar.syncRole) tabBar.syncRole(res.data.role)
+      this.loadData()
+    } catch (e) {
+      wx.showToast({ title: '进入失败，请重试', icon: 'none' })
+    } finally {
+      this.setData({ visitorEntering: false })
     }
   },
 
@@ -62,6 +157,8 @@ Page({
           energyMonth,
           loading: false
         })
+      } else {
+        this.setData({ loading: false })
       }
     } catch (e) {
       wx.showToast({ title: '加载失败', icon: 'none' })
@@ -177,6 +274,11 @@ Page({
   goEnergyReport() {
     if (!app.checkLogin(true)) return
     wx.navigateTo({ url: '/pages/energy-report/energy-report' })
+  },
+
+  goAiKnowledge() {
+    if (!app.checkLogin(true)) return
+    wx.navigateTo({ url: '/pages/ai-assistant/ai-assistant?action=askKnowledge' })
   },
 
   goMainDeviceDetail(e) {

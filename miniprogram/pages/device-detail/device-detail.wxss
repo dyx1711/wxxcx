@@ -4,6 +4,15 @@
   padding-bottom: 48rpx;
 }
 
+.visitor-detail-tip {
+  padding: 20rpx 28rpx;
+  background: #FFF7ED;
+  color: #9A3412;
+  border-bottom: 1rpx solid #FED7AA;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
 .device-header {
   background: #fff;
   padding: 40rpx 32rpx;
@@ -64,6 +73,11 @@
 .edit-btn::after,
 .qr-btn::after {
   border: none;
+}
+
+.edit-btn {
+  background: #F3F4F6;
+  color: #374151;
 }
 
 .repair-btn {
@@ -127,6 +141,56 @@
   display: flex;
   flex-direction: column;
   gap: 24rpx;
+}
+
+.ai-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16rpx;
+}
+
+.ai-entry {
+  min-height: 164rpx;
+  padding: 22rpx 16rpx;
+  border-radius: 20rpx;
+  background: #F8FAFC;
+  border: 1rpx solid #E5EEF9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-entry:active {
+  opacity: 0.82;
+  transform: scale(0.98);
+}
+
+.ai-entry-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: #1E90FF;
+  color: #FFFFFF;
+  font-size: 26rpx;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 18rpx rgba(30, 144, 255, 0.18);
+}
+
+.ai-entry-title {
+  margin-top: 14rpx;
+  color: #111827;
+  font-size: 27rpx;
+  font-weight: 700;
+}
+
+.ai-entry-desc {
+  margin-top: 4rpx;
+  color: #6B7280;
+  font-size: 22rpx;
 }
 
 .workorder-notice {
@@ -381,8 +445,8 @@
 }
 
 .qr-save {
-  background: #111827;
-  color: #fff;
+  background: #EFF6FF;
+  color: #1E90FF;
 }
 
 .qr-close {

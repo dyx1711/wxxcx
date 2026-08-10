@@ -35,10 +35,11 @@ Page({
     deviceLabels: ['全部设备'],
     selectedDeviceIndex: 0,
     selectedDeviceId: '',
+    initialDeviceId: '',
+    uploadDeviceIndex: 0,
     periodTypes: ['day', 'week', 'month'],
     periodLabels: ['日', '周', '月'],
     chartPeriodIndex: 0,
-    uploadPeriodIndex: 0,
     uploadDate: today(),
     uploadEnergy: '',
     uploadRemark: '',
@@ -52,9 +53,13 @@ Page({
     previewRows: []
   },
 
-  onLoad() {
+  onLoad(options = {}) {
     const userInfo = app.globalData.userInfo
-    this.setData({ canEdit: !!(userInfo && userInfo.role === 'admin') })
+    this.setData({
+      canEdit: !!(userInfo && userInfo.role === 'admin'),
+      selectedDeviceId: options.deviceId || '',
+      initialDeviceId: options.deviceId || ''
+    })
     this.init()
   },
 
@@ -65,45 +70,82 @@ Page({
   },
 
   async loadDevices() {
+    const cached = api.getCachedEnergyDevices()
+    if (cached && cached.code === 0) {
+      this.applyDeviceOptions((cached.data && cached.data.list) || [])
+    }
     try {
       const res = await api.getEnergyDevices()
       if (res.code === 0) {
         const devices = res.data.list || []
+        const selectedIndex = this.data.initialDeviceId
+          ? devices.findIndex(item => item.id === this.data.initialDeviceId) + 1
+          : this.data.selectedDeviceIndex
         this.setData({
           devices,
-          deviceLabels: ['全部设备'].concat(devices.map(item => `${item.name}${item.location ? ' · ' + item.location : ''}`))
+          deviceLabels: ['全部设备'].concat(devices.map(item => `${item.name}${item.location ? ' · ' + item.location : ''}`)),
+          selectedDeviceIndex: selectedIndex > 0 ? selectedIndex : 0,
+          selectedDeviceId: selectedIndex > 0 ? this.data.initialDeviceId : '',
+          uploadDeviceIndex: selectedIndex > 0 ? selectedIndex : 0
         })
       }
     } catch (e) {}
+  },
+
+  applyDeviceOptions(devices) {
+    const selectedIndex = this.data.initialDeviceId
+      ? devices.findIndex(item => item.id === this.data.initialDeviceId) + 1
+      : this.data.selectedDeviceIndex
+    this.setData({
+      devices,
+      deviceLabels: ['全部设备'].concat(devices.map(item => `${item.name}${item.location ? ' · ' + item.location : ''}`)),
+      selectedDeviceIndex: selectedIndex > 0 ? selectedIndex : 0,
+      selectedDeviceId: selectedIndex > 0 ? this.data.initialDeviceId : '',
+      uploadDeviceIndex: selectedIndex > 0 ? selectedIndex : 0
+    })
   },
 
   async loadTrend() {
     const periodType = this.data.periodTypes[this.data.chartPeriodIndex]
     const startKey = this.data.startDate ? periodKey(periodType, this.data.startDate) : ''
     const endKey = this.data.endDate ? periodKey(periodType, this.data.endDate) : ''
+    const params = {
+      deviceId: this.data.selectedDeviceId,
+      periodType,
+      startKey,
+      endKey
+    }
+    const cached = api.getCachedEnergyTrend(params)
+    if (cached && cached.code === 0) {
+      this.applyTrendData(cached.data)
+    }
     try {
-      const res = await api.getEnergyTrend({
-        deviceId: this.data.selectedDeviceId,
-        periodType,
-        startKey,
-        endKey
-      })
+      const res = await api.getEnergyTrend(params)
       if (res.code === 0) {
-        this.setData({
-          trend: res.data.trend || [],
-          records: res.data.list || [],
-          cumulative: res.data.cumulative || 0
-        })
-        setTimeout(() => this.drawLineChart(), 50)
+        this.applyTrendData(res.data)
       }
     } catch (e) {
       wx.showToast({ title: '能耗趋势加载失败', icon: 'none' })
     }
   },
 
+  applyTrendData(data = {}) {
+    this.setData({
+      trend: data.trend || [],
+      records: data.list || [],
+      cumulative: data.cumulative || 0
+    })
+    setTimeout(() => this.drawLineChart(), 50)
+  },
+
   async loadReport() {
+    const params = { deviceId: this.data.selectedDeviceId }
+    const cached = api.getCachedEnergyReport(params)
+    if (cached && cached.code === 0) {
+      this.setData({ report: cached.data })
+    }
     try {
-      const res = await api.getEnergyReport()
+      const res = await api.getEnergyReport(params)
       if (res.code === 0) {
         this.setData({ report: res.data })
       }
@@ -180,9 +222,12 @@ Page({
     const device = this.data.devices[index - 1]
     this.setData({
       selectedDeviceIndex: index,
-      selectedDeviceId: device ? device.id : ''
+      selectedDeviceId: device ? device.id : '',
+      calcResult: null,
+      previewRows: []
     })
     this.loadTrend()
+    this.loadReport()
   },
 
   onChartPeriodChange(e) {
@@ -190,8 +235,8 @@ Page({
     this.loadTrend()
   },
 
-  onUploadPeriodChange(e) {
-    this.setData({ uploadPeriodIndex: Number(e.detail.value) })
+  onUploadDeviceChange(e) {
+    this.setData({ uploadDeviceIndex: Number(e.detail.value) })
   },
 
   onDateChange(e) {
@@ -221,19 +266,18 @@ Page({
       wx.showToast({ title: '无上传权限', icon: 'none' })
       return
     }
-    const device = this.data.devices[this.data.selectedDeviceIndex - 1]
+    const device = this.data.devices[this.data.uploadDeviceIndex - 1]
     if (!device) {
       wx.showToast({ title: '请选择设备', icon: 'none' })
       return
     }
-    const periodType = this.data.periodTypes[this.data.uploadPeriodIndex]
     wx.showLoading({ title: '保存中' })
     try {
       const res = await api.saveEnergyData({
         deviceId: device.id,
         deviceName: device.name,
-        periodType,
-        periodKey: periodKey(periodType, this.data.uploadDate),
+        periodType: 'day',
+        periodKey: periodKey('day', this.data.uploadDate),
         energy: this.data.uploadEnergy,
         remark: this.data.uploadRemark
       })

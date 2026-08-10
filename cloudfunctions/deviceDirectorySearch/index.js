@@ -9,6 +9,12 @@ const USERS = 'users'
 const WORKORDERS = 'repair_workorders'
 
 const AREA_ORDER = ['二级泵房', '次氯酸钠加药间', '鼓风机房']
+const VISITOR_DEVICE_NAMES = [
+  '1#输水泵', '2#输水泵', '3#输水泵', '4#输水泵',
+  '1#前加氯', '2#前加氯', '3#前加氯',
+  '4#主加氯', '5#主加氯', '6#主加氯',
+  '7#补加氯', '8#补加氯', '9#补加氯'
+]
 
 function ok(data) {
   return { code: 0, data }
@@ -24,7 +30,60 @@ async function getUser(openid) {
 }
 
 function canView(user) {
-  return user && (user.role === 'admin' || user.permissions && user.permissions.canView)
+  return user && (user.role === 'visitor' || user.role === 'admin' || user.permissions && user.permissions.canView)
+}
+
+function isVisitor(user) {
+  return !!(user && user.role === 'visitor')
+}
+
+function isVisitorDevice(device = {}) {
+  return VISITOR_DEVICE_NAMES.includes(normalizeDisplayName(device.name))
+}
+
+function getVisitorDevices(devices = []) {
+  const byName = devices.reduce((map, device) => {
+    const name = normalizeDisplayName(device.name)
+    if (VISITOR_DEVICE_NAMES.includes(name) && !map[name]) map[name] = device
+    return map
+  }, {})
+  return VISITOR_DEVICE_NAMES.map(name => byName[name]).filter(Boolean)
+}
+
+function normalizeDisplayName(value = '') {
+  return String(value).replace(/\s+/g, '').trim()
+}
+
+function toVisitorDeviceDetail(device = {}) {
+  return {
+    _id: device._id,
+    id: device.id || device._id,
+    name: device.name || '',
+    code: device.code || '',
+    model: device.model || '',
+    type: device.type || '',
+    typeLabel: device.typeLabel || device.type || '',
+    location: device.location || '',
+    area: device.area || '',
+    position: device.position || '',
+    manufacturer: device.manufacturer || '',
+    power: device.power || '',
+    displacement: device.displacement || '',
+    purchaseDate: device.purchaseDate || '',
+    parameters: device.parameters || '',
+    status: device.status || 'normal',
+    displayStatus: device.displayStatus,
+    displayStatusLabel: device.displayStatusLabel,
+    coverImage: device.coverImage || '',
+    coverImageUrl: device.coverImageUrl || '',
+    images: Array.isArray(device.images) ? device.images.slice(0, 1) : [],
+    maintenanceGuide: {
+      files: device.maintenanceGuide && Array.isArray(device.maintenanceGuide.files)
+        ? device.maintenanceGuide.files
+        : []
+    },
+    visitorView: true
+  }
 }
 
 function normalizeDisplayStatus(device, maintainDeviceIds = new Set()) {
@@ -343,6 +402,14 @@ exports.main = async (event = {}) => {
     if (!id) return fail(400, '缺少设备 ID')
     const res = await db.collection(DEVICES).doc(id).get().catch(() => null)
     if (!res || !res.data || res.data.deleted) return ok(null)
+    if (isVisitor(user) && !isVisitorDevice(res.data)) return fail(403, '访问者无权查看该设备')
+    if (isVisitor(user)) {
+      const devicesWithUrls = await addFileAccessUrls(
+        [res.data],
+        { includeAllImages: false, includeGuideFiles: true }
+      )
+      return ok(toVisitorDeviceDetail(normalizeDevice(devicesWithUrls[0], new Set())))
+    }
     const [devicesWithUrls, openOrders] = await Promise.all([
       addFileAccessUrls([res.data], { includeAllImages: true, includeGuideFiles: true }),
       getOpenDeviceOrders(res.data)
@@ -379,8 +446,11 @@ exports.main = async (event = {}) => {
     images: true,
     updatedAt: true
   }).orderBy('updatedAt', 'desc').limit(1000).get()
-  const maintainDeviceIds = await getMaintainDeviceIds(allRes.data)
-  let list = allRes.data.map(device => normalizeDevice(device, maintainDeviceIds))
+  const sourceDevices = isVisitor(user)
+    ? getVisitorDevices(allRes.data)
+    : allRes.data
+  const maintainDeviceIds = isVisitor(user) ? new Set() : await getMaintainDeviceIds(sourceDevices)
+  let list = sourceDevices.map(device => normalizeDevice(device, maintainDeviceIds))
   const keyword = (event.keyword || '').trim().toLowerCase()
   if (keyword) {
     list = list.filter(item => {

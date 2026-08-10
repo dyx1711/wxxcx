@@ -29,7 +29,12 @@ Page({
   },
 
   async loadOrder(id) {
-    this.setData({ loading: true })
+    const cached = api.getCachedWorkorderDetail(id)
+    if (cached && cached.code === 0 && cached.data) {
+      this.setData({ order: cached.data, loading: false })
+    } else {
+      this.setData({ loading: true })
+    }
     try {
       const res = await api.getWorkorderDetail(id)
       if (res.code === 0 && res.data) {
@@ -60,9 +65,14 @@ Page({
   goDevice() {
     const { deviceId } = this.data.order
     if (deviceId) {
-      api.getDeviceDetail(deviceId).catch(() => {})
+      api.prefetchDeviceDetail(deviceId)
       wx.navigateTo({ url: `/pages/device-detail/device-detail?id=${deviceId}` })
     }
+  },
+
+  goAiSummary() {
+    if (!this.data.order) return
+    wx.navigateTo({ url: `/pages/ai-assistant/ai-assistant?action=summarizeWorkorder&workorderId=${this.data.order.id}` })
   },
 
   async handleDispatch(e) {

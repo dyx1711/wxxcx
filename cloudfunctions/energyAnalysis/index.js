@@ -89,6 +89,14 @@ function normalizeRecord(item) {
   }
 }
 
+function aggregatePeriodKey(periodType, item = {}) {
+  if (periodType === 'day') return normalizePeriodKey('day', item.periodKey || item.date)
+  const sourceKey = item.periodType === 'day'
+    ? item.periodKey
+    : item.date || item.periodKey
+  return normalizePeriodKey(periodType, sourceKey)
+}
+
 function buildDeviceLookup(devices = []) {
   return devices.reduce((acc, device) => {
     acc.byId[device._id] = device
@@ -129,13 +137,32 @@ function attachActiveDevice(record, lookup) {
 
 async function fetchEnergyRecords(filter = {}) {
   const query = { deleted: _.neq(true) }
-  if (filter.deviceId) query.deviceId = filter.deviceId
   if (filter.periodType) query.periodType = filter.periodType
-  const [lookup, res] = await Promise.all([
-    getActiveDeviceLookup(filter.deviceId || ''),
-    db.collection(ENERGY).where(query).orderBy('periodKey', 'desc').limit(1000).get()
-  ])
-  return res.data
+  const lookup = await getActiveDeviceLookup(filter.deviceId || '')
+  let rows = []
+  if (filter.deviceId) {
+    const device = lookup.byId[filter.deviceId]
+    const byIdRes = await db.collection(ENERGY).where({
+      ...query,
+      deviceId: filter.deviceId
+    }).orderBy('periodKey', 'desc').limit(1000).get().catch(() => ({ data: [] }))
+    rows = rows.concat(byIdRes.data || [])
+    if (device && device.name) {
+      const byNameRes = await db.collection(ENERGY).where({
+        ...query,
+        deviceName: device.name
+      }).orderBy('periodKey', 'desc').limit(1000).get().catch(() => ({ data: [] }))
+      rows = rows.concat(byNameRes.data || [])
+    }
+  } else {
+    const res = await db.collection(ENERGY).where(query).orderBy('periodKey', 'desc').limit(1000).get()
+    rows = res.data
+  }
+  const map = {}
+  rows.forEach(record => {
+    if (record._id) map[record._id] = record
+  })
+  return Object.keys(map).map(id => map[id])
     .map(record => attachActiveDevice(record, lookup))
     .filter(Boolean)
     .map(normalizeRecord)
@@ -144,9 +171,9 @@ async function fetchEnergyRecords(filter = {}) {
 function buildTrend(records, periodType, startKey, endKey) {
   const bucket = {}
   records.forEach(item => {
-    if (item.periodType !== periodType) return
-    if (!compareKey(item.periodKey, startKey, endKey)) return
-    bucket[item.periodKey] = (bucket[item.periodKey] || 0) + Number(item.energy || 0)
+    const key = aggregatePeriodKey(periodType, item)
+    if (!compareKey(key, startKey, endKey)) return
+    bucket[key] = (bucket[key] || 0) + Number(item.energy || 0)
   })
   return Object.keys(bucket).sort().map(key => ({
     key,
@@ -170,8 +197,8 @@ function buildRecentTrend(records, periodType) {
   const keys = recentKeys(periodType)
   const bucket = {}
   records.forEach(item => {
-    if (item.periodType !== periodType) return
-    bucket[item.periodKey] = (bucket[item.periodKey] || 0) + Number(item.energy || 0)
+    const key = aggregatePeriodKey(periodType, item)
+    bucket[key] = (bucket[key] || 0) + Number(item.energy || 0)
   })
   const values = keys.map(key => Number((bucket[key] || 0).toFixed(2)))
   const max = Math.max(...values, 1)
@@ -201,8 +228,8 @@ function buildReportHtml({ rows, summary }) {
   const rowHtml = rows.map(row => (
     '<tr>' +
     `<td>${escapeHtml(row.deviceName)}</td>` +
-    `<td>${escapeHtml(row.periodType)}</td>` +
-    `<td>${escapeHtml(row.periodKey)}</td>` +
+    `<td>${escapeHtml(row.displayPeriodType || row.periodType)}</td>` +
+    `<td>${escapeHtml(row.displayPeriodKey || row.periodKey)}</td>` +
     `<td>${Number(row.energy || 0).toFixed(2)}</td>` +
     `<td>${escapeHtml(row.unit || 'kWh')}</td>` +
     `<td>${escapeHtml(row.remark || '')}</td>` +
@@ -224,10 +251,15 @@ function buildReportHtml({ rows, summary }) {
 
 async function getFilteredRows(event) {
   const periodType = ['day', 'week', 'month'].includes(event.periodType) ? event.periodType : ''
-  const records = await fetchEnergyRecords({ deviceId: event.deviceId, periodType })
+  const records = await fetchEnergyRecords({ deviceId: event.deviceId })
   return records
-    .filter(item => !event.startKey || compareKey(item.periodKey, event.startKey, event.endKey))
-    .sort((a, b) => a.periodKey.localeCompare(b.periodKey))
+    .filter(item => !periodType || compareKey(aggregatePeriodKey(periodType, item), event.startKey, event.endKey))
+    .map(item => ({
+      ...item,
+      displayPeriodKey: aggregatePeriodKey(periodType || 'day', item),
+      displayPeriodType: periodType || item.periodType || 'day'
+    }))
+    .sort((a, b) => aggregatePeriodKey(periodType || 'day', a).localeCompare(aggregatePeriodKey(periodType || 'day', b)))
 }
 
 exports.main = async (event = {}) => {
@@ -252,7 +284,7 @@ exports.main = async (event = {}) => {
   if (action === 'save') {
     if (!canEdit(user)) return fail(403, 'No permission to upload energy data')
     const input = event.record || {}
-    const periodType = ['day', 'week', 'month'].includes(input.periodType) ? input.periodType : 'day'
+    const periodType = 'day'
     const periodKey = normalizePeriodKey(periodType, input.periodKey || input.date)
     const energy = Number(input.energy)
     if (!input.deviceId || !input.deviceName) return fail(400, 'Device is required')
@@ -297,11 +329,11 @@ exports.main = async (event = {}) => {
 
   if (action === 'trend') {
     const periodType = ['day', 'week', 'month'].includes(event.periodType) ? event.periodType : 'day'
-    const records = await fetchEnergyRecords({ deviceId: event.deviceId, periodType })
+    const records = await fetchEnergyRecords({ deviceId: event.deviceId })
     const trend = buildTrend(records, periodType, event.startKey || '', event.endKey || '')
     const total = trend.reduce((sum, item) => sum + item.value, 0)
     return ok({
-      list: records.filter(item => !event.startKey || compareKey(item.periodKey, event.startKey, event.endKey)).slice(0, 100),
+      list: records.filter(item => !event.startKey || compareKey(aggregatePeriodKey(periodType, item), event.startKey, event.endKey)).slice(0, 100),
       trend,
       total: Number(total.toFixed(2)),
       cumulative: Number(records.reduce((sum, item) => sum + Number(item.energy || 0), 0).toFixed(2)),
@@ -311,8 +343,8 @@ exports.main = async (event = {}) => {
 
   if (action === 'calculate') {
     const periodType = ['day', 'week', 'month'].includes(event.periodType) ? event.periodType : 'day'
-    const records = await fetchEnergyRecords({ deviceId: event.deviceId, periodType })
-    const list = records.filter(item => compareKey(item.periodKey, event.startKey, event.endKey))
+    const records = await fetchEnergyRecords({ deviceId: event.deviceId })
+    const list = records.filter(item => compareKey(aggregatePeriodKey(periodType, item), event.startKey, event.endKey))
     const total = list.reduce((sum, item) => sum + Number(item.energy || 0), 0)
     return ok({
       total: Number(total.toFixed(2)),
@@ -335,7 +367,7 @@ exports.main = async (event = {}) => {
   if (action === 'report' || action === 'createReport') {
     const rows = await getFilteredRows(event)
     const total = rows.reduce((sum, item) => sum + Number(item.energy || 0), 0)
-    const byDevice = rows.reduce((acc, item) => {
+    const byDevice = rows.filter(item => Number(item.energy || 0) > 0).reduce((acc, item) => {
       acc[item.deviceName] = (acc[item.deviceName] || 0) + Number(item.energy || 0)
       return acc
     }, {})

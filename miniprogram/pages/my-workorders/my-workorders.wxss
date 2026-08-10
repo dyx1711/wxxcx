@@ -10,10 +10,11 @@
 
 .create-btn {
   margin: 0;
-  background: #111827;
-  color: #fff;
+  background: #EFF6FF;
+  color: #1E90FF;
   border-radius: 16rpx;
   font-size: 28rpx;
+  font-weight: 600;
 }
 
 .create-btn::after {

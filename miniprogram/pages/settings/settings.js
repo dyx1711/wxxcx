@@ -10,7 +10,7 @@ Page({
     loadingUsers: false,
     whitelist: [],
     roleOptions: ['viewer', 'editor', 'admin'],
-    roleLabels: ['查看员', '编辑员', '管理员'],
+    roleLabels: ['浏览成员', '维护成员', '管理员'],
     roleIndex: 0,
     form: {
       openid: '',

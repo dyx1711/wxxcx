@@ -10,6 +10,7 @@ const WORKORDERS = 'repair_workorders'
 const ENERGY = 'energy_records'
 const CONFIG = 'app_config'
 const SUBSCRIBE_CONFIG_ID = 'subscribeMessage'
+const VISITOR_AREA_KEYS = ['secondaryPumpRoom', 'sodiumHypochloriteRoom']
 
 const DEFAULT_FIELD_MAPS = {
   maintenanceCreated: {
@@ -52,7 +53,7 @@ async function getUser(openid) {
 }
 
 function canView(user) {
-  return user && (user.role === 'admin' || user.permissions && user.permissions.canView)
+  return user && (user.role === 'visitor' || user.role === 'admin' || user.permissions && user.permissions.canView)
 }
 
 function canManage(user) {
@@ -483,6 +484,29 @@ exports.main = async () => {
   const { OPENID } = cloud.getWXContext()
   const user = await getUser(OPENID)
   if (!canView(user)) return fail(403, 'No permission to view dashboard')
+
+  if (user.role === 'visitor') {
+    const devicesRes = await db.collection(DEVICES).where({ deleted: _.neq(true) }).field({
+      _id: true,
+      name: true,
+      status: true
+    }).limit(1000).get()
+    const mainDeviceAreas = buildMainDeviceAreas(devicesRes.data, new Set(), new Set())
+      .filter(area => VISITOR_AREA_KEYS.includes(area.key))
+    return ok({
+      visitorView: true,
+      totalDevices: mainDeviceAreas.reduce((sum, area) => sum + area.devices.length, 0),
+      pendingMaintain: 0,
+      pendingRepair: 0,
+      maintenanceTypes: [],
+      todos: [],
+      statusOverview: null,
+      mainDeviceAreas,
+      energyDay: { total: 0, unit: 'kWh', data: [] },
+      energyWeek: { total: 0, unit: 'kWh', data: [] },
+      energyMonth: { total: 0, unit: 'kWh', data: [] }
+    })
+  }
 
   const [devicesRes, energyRes] = await Promise.all([
     db.collection(DEVICES).where({ deleted: _.neq(true) }).field({

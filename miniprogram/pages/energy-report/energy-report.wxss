@@ -86,18 +86,15 @@ input {
   margin: 20rpx 0 0;
   border-radius: 16rpx;
   font-size: 28rpx;
+  font-weight: 600;
 }
 
 .calc-btn,
-.preview-btn {
+.save-btn,
+.preview-btn,
+.download-btn {
   background: #EFF6FF;
   color: #1E90FF;
-}
-
-.save-btn,
-.download-btn {
-  background: #1E90FF;
-  color: #fff;
 }
 
 .calc-btn::after,

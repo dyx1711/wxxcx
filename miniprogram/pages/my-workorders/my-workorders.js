@@ -17,7 +17,8 @@ Page({
     ],
     orders: [],
     loading: true,
-    canManage: false
+    canManage: false,
+    loadedOnce: false
   },
 
   onLoad(options = {}) {
@@ -32,7 +33,7 @@ Page({
   },
 
   onShow() {
-    if (app.globalData.isLoggedIn) this.loadOrders()
+    if (app.globalData.isLoggedIn && this.data.loadedOnce) this.loadOrders()
   },
 
   switchStatus(e) {
@@ -58,21 +59,22 @@ Page({
         this.setData({
           orders: res.data.list,
           statusTabs: this.data.statusTabs.map(tab => ({ ...tab, count: counts[tab.key] || 0 })),
-          loading: false
+          loading: false,
+          loadedOnce: true
         })
       } else {
         wx.showToast({ title: res.message || '加载失败', icon: 'none' })
-        this.setData({ loading: false })
+        this.setData({ loading: false, loadedOnce: true })
       }
     } catch (e) {
       wx.showToast({ title: '加载失败', icon: 'none' })
-      this.setData({ loading: false })
+      this.setData({ loading: false, loadedOnce: true })
     }
   },
 
   goDetail(e) {
     const { id } = e.currentTarget.dataset
-    api.getWorkorderDetail(id).catch(() => {})
+    api.prefetchWorkorderDetail(id)
     wx.navigateTo({ url: `/pages/workorder-detail/workorder-detail?id=${id}` })
   },
 

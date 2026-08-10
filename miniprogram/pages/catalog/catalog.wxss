@@ -31,6 +31,17 @@
   margin-bottom: 64rpx;
 }
 
+.visitor-catalog-tip {
+  margin: 20rpx 32rpx 0;
+  padding: 20rpx 24rpx;
+  border-radius: 18rpx;
+  background: #FFF7ED;
+  color: #9A3412;
+  border: 1rpx solid #FED7AA;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
 .search-bar {
   background: #fff;
   padding: 24rpx 32rpx;
@@ -55,9 +66,10 @@
   height: 80rpx;
   line-height: 80rpx;
   border-radius: 16rpx;
-  background: #111827;
-  color: #fff;
+  background: #EFF6FF;
+  color: #1E90FF;
   font-size: 26rpx;
+  font-weight: 600;
   white-space: nowrap;
 }
 

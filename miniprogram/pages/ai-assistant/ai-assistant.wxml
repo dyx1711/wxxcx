@@ -1,0 +1,38 @@
+<view class="page">
+  <view class="header">
+    <text class="title">{{title}}</text>
+    <text class="subtitle">{{subtitle}}</text>
+  </view>
+
+  <view class="card">
+    <textarea
+      class="question-input"
+      value="{{input}}"
+      bindinput="onInput"
+      placeholder="{{placeholder}}"
+      maxlength="1200"
+    />
+    <view class="preset-list" wx:if="{{presets.length}}">
+      <text
+        class="preset"
+        wx:for="{{presets}}"
+        wx:key="*this"
+        data-text="{{item}}"
+        bindtap="usePreset"
+      >{{item}}</text>
+    </view>
+    <button class="submit-btn" loading="{{loading}}" bindtap="submit">{{button}}</button>
+  </view>
+
+  <view class="card result-card" wx:if="{{answer}}">
+    <view class="result-head">
+      <text class="card-title">AI 建议</text>
+      <text class="copy-link" bindtap="copyAnswer">复制</text>
+    </view>
+    <text class="answer-text">{{answer}}</text>
+  </view>
+
+  <view class="notice">
+    <text>AI 结果仅供参考，涉及安全、停机、拆装、电气操作时请按现场规程并由专业人员确认。</text>
+  </view>
+</view>

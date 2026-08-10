@@ -9,7 +9,7 @@ Component({
     onTap() {
       const { id } = this.properties.device
       if (id) {
-        api.getDeviceDetail(id).catch(() => {})
+        api.prefetchDeviceDetail(id)
         wx.navigateTo({ url: `/pages/device-detail/device-detail?id=${id}` })
       }
     }

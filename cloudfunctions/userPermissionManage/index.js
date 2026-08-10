@@ -23,6 +23,12 @@ function canManage(user) {
   return user && user.role === 'admin'
 }
 
+function getRoleName(role) {
+  if (role === 'admin') return '管理员'
+  if (role === 'editor') return '维护成员'
+  return '浏览成员'
+}
+
 function normalizeUser(input = {}) {
   const role = input.role || 'viewer'
   const isAdmin = role === 'admin'
@@ -91,7 +97,7 @@ exports.main = async (event = {}) => {
           company: item.company,
           department: item.department,
           role: item.role,
-          roleName: item.role === 'admin' ? '管理员' : (item.role === 'editor' ? '编辑员' : '查看员'),
+          roleName: getRoleName(item.role),
           permissions: item.permissions,
           status: item.status,
           updatedAt: now

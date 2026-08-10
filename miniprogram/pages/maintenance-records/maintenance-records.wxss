@@ -34,10 +34,11 @@
 
 .add-btn {
   margin: 0 0 20rpx;
-  background: #111827;
-  color: #fff;
+  background: #EFF6FF;
+  color: #1E90FF;
   border-radius: 16rpx;
   font-size: 28rpx;
+  font-weight: 600;
 }
 
 .add-btn::after {
@@ -161,6 +162,20 @@
 }
 
 .delete-btn::after {
+  border: none;
+}
+
+.ai-btn {
+  margin: 18rpx 0 0;
+  height: 68rpx;
+  line-height: 68rpx;
+  border-radius: 12rpx;
+  background: #EFF6FF;
+  color: #1E90FF;
+  font-size: 24rpx;
+}
+
+.ai-btn::after {
   border: none;
 }
 

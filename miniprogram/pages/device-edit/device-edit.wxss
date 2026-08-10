@@ -180,9 +180,13 @@ textarea {
 
 .save-btn,
 .delete-btn {
-  background: #111827;
-  color: #fff;
   border-radius: 16rpx;
+}
+
+.save-btn {
+  background: #EFF6FF;
+  color: #1E90FF;
+  font-weight: 600;
 }
 
 .delete-btn {

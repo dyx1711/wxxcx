@@ -1,11 +1,28 @@
 <view class="page">
   <block wx:if="{{!isLoggedIn}}">
     <view class="guest-header">
-      <view class="avatar-placeholder">
-        <text class="avatar-icon">👤</text>
-      </view>
-      <button class="login-btn" bindtap="handleLogin" loading="{{logging}}">点击登录</button>
-      <text class="login-tip">微信云开发登录，验证白名单身份</text>
+      <block wx:if="{{visitorOpenid}}">
+        <text class="visitor-login-title">暂未开通完整权限</text>
+        <text class="visitor-login-label">您的 OpenID 为</text>
+        <text class="visitor-login-openid" bindtap="copyOpenid">{{visitorOpenid}}</text>
+        <text class="login-tip">请联系您的管理员，点击 OpenID 可复制</text>
+        <view class="visitor-login-card" bindtap="handleVisitorEntry">
+          <view class="visitor-login-icon">访</view>
+          <view class="visitor-login-main">
+            <text class="visitor-login-card-title">以访问者身份进入</text>
+            <text class="visitor-login-card-desc">仅展示部分设备与基础功能</text>
+          </view>
+          <text class="arrow">›</text>
+        </view>
+        <button class="login-btn visitor-login-btn" bindtap="handleVisitorEntry" loading="{{visitorEntering}}">以访问者身份进入</button>
+      </block>
+      <block wx:else>
+        <view class="avatar-placeholder">
+          <text class="avatar-icon">👤</text>
+        </view>
+        <button class="login-btn" bindtap="handleLogin" loading="{{logging}}">点击登录</button>
+        <text class="login-tip">微信云开发登录，验证白名单身份</text>
+      </block>
     </view>
 
     <view class="menu-disabled">
@@ -78,6 +95,14 @@
           </view>
           <text class="subscribe-state {{subscribePreferences.maintenanceCreated ? 'on' : 'off'}}">{{subscribePreferences.maintenanceCreated ? '已授权' : '授权一次'}}</text>
         </view>
+        <view wx:if="{{userInfo.role === 'admin'}}" class="menu-item" bindtap="goAiLogs">
+          <view class="menu-icon purple">AI</view>
+          <view class="menu-content">
+            <text class="menu-title">AI 使用记录</text>
+            <text class="menu-sub">查看助手调用日志与结果</text>
+          </view>
+          <text class="arrow">›</text>
+        </view>
         <view class="menu-item no-border" bindtap="goSettings">
           <view class="menu-icon gray-dark">⚙</view>
           <text class="menu-title flex1">设置</text>
@@ -86,7 +111,6 @@
       </view>
 
       <button class="logout-btn" bindtap="handleLogout">退出登录</button>
-      <text class="copyright">设备全生命周期管理系统 v1.0.0</text>
     </view>
   </block>
 </view>

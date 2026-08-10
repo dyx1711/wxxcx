@@ -1,0 +1,102 @@
+.page {
+  min-height: 100vh;
+  background: #F5F5F5;
+  padding: 24rpx 32rpx;
+  box-sizing: border-box;
+}
+
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.log-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.log-title {
+  display: block;
+  color: #111827;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.log-meta {
+  display: block;
+  margin-top: 6rpx;
+  color: #9CA3AF;
+  font-size: 23rpx;
+}
+
+.status {
+  flex-shrink: 0;
+  padding: 6rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+}
+
+.status-success {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.status-failed {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.log-label {
+  display: block;
+  margin-top: 22rpx;
+  color: #6B7280;
+  font-size: 23rpx;
+}
+
+.log-text {
+  display: block;
+  margin-top: 8rpx;
+  color: #374151;
+  font-size: 25rpx;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.log-text.answer {
+  max-height: 320rpx;
+  overflow: hidden;
+}
+
+.log-error {
+  display: block;
+  margin-top: 18rpx;
+  color: #DC2626;
+  font-size: 25rpx;
+  line-height: 1.5;
+}
+
+.copy-btn {
+  margin: 22rpx 0 0;
+  height: 68rpx;
+  line-height: 68rpx;
+  border-radius: 14rpx;
+  background: #EFF6FF;
+  color: #1E90FF;
+  font-size: 24rpx;
+}
+
+.copy-btn::after {
+  border: none;
+}
+
+.loading,
+.empty {
+  text-align: center;
+  padding: 120rpx 0;
+  color: #9CA3AF;
+  font-size: 28rpx;
+}

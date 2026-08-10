@@ -120,8 +120,9 @@ textarea {
 }
 
 .save-btn {
-  background: #111827;
-  color: #fff;
+  background: #EFF6FF;
+  color: #1E90FF;
+  font-weight: 600;
   border-radius: 16rpx;
 }
 

@@ -44,19 +44,17 @@
 
     <view class="card" wx:if="{{canEdit}}">
       <text class="card-title">上传能耗数据</text>
-      <view class="field-row">
-        <view class="field flex1">
-          <text class="label">周期</text>
-          <picker mode="selector" range="{{periodLabels}}" value="{{uploadPeriodIndex}}" bindchange="onUploadPeriodChange">
-            <view class="picker">{{periodLabels[uploadPeriodIndex]}}</view>
-          </picker>
-        </view>
-        <view class="field flex1">
-          <text class="label">日期</text>
-          <picker mode="date" value="{{uploadDate}}" bindchange="onDateChange">
-            <view class="picker">{{uploadDate}}</view>
-          </picker>
-        </view>
+      <view class="field">
+        <text class="label">设备</text>
+        <picker mode="selector" range="{{deviceLabels}}" value="{{uploadDeviceIndex}}" bindchange="onUploadDeviceChange">
+          <view class="picker">{{deviceLabels[uploadDeviceIndex]}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="label">日期</text>
+        <picker mode="date" value="{{uploadDate}}" bindchange="onDateChange">
+          <view class="picker">{{uploadDate}}</view>
+        </picker>
       </view>
       <view class="field">
         <text class="label">能耗 kWh</text>
@@ -96,7 +94,7 @@
       </view>
       <view class="record-row" wx:for="{{previewRows}}" wx:key="id">
         <text>{{item.deviceName}}</text>
-        <text>{{item.periodKey}}</text>
+        <text>{{item.displayPeriodKey || item.periodKey}}</text>
         <text>{{item.energy}} {{item.unit}}</text>
       </view>
     </view>

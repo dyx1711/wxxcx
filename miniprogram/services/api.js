@@ -32,6 +32,12 @@ function callCloudCached(name, data = {}, maxAge = 20000) {
   return pendingRequests[key]
 }
 
+function getCachedCloud(name, data = {}, maxAge = 20000) {
+  const cached = memoryCache[cacheKey(name, data)]
+  if (!cached || Date.now() - cached.time >= maxAge) return null
+  return cached.result
+}
+
 function clearReadCache() {
   Object.keys(memoryCache).forEach(key => {
     delete memoryCache[key]
@@ -49,6 +55,10 @@ function login(profile = {}) {
   return mutateCloud('userLogin', { profile })
 }
 
+function enterVisitor() {
+  return mutateCloud('userLogin', { action: 'visitor' })
+}
+
 function getHomeData() {
   return callCloudCached('homeDashboard', {}, 15000)
 }
@@ -59,6 +69,14 @@ function getDevices(params) {
 
 function getDeviceDetail(id) {
   return callCloudCached('deviceDirectorySearch', { action: 'detail', id }, 45000)
+}
+
+function getCachedDeviceDetail(id) {
+  return getCachedCloud('deviceDirectorySearch', { action: 'detail', id }, 45000)
+}
+
+function prefetchDeviceDetail(id) {
+  return getDeviceDetail(id).catch(() => null)
 }
 
 function saveDevice(device) {
@@ -75,6 +93,14 @@ function getWorkorders(params) {
 
 function getWorkorderDetail(id) {
   return callCloudCached('repairWorkOrder', { action: 'detail', id }, 30000)
+}
+
+function getCachedWorkorderDetail(id) {
+  return getCachedCloud('repairWorkOrder', { action: 'detail', id }, 30000)
+}
+
+function prefetchWorkorderDetail(id) {
+  return getWorkorderDetail(id).catch(() => null)
 }
 
 function saveWorkorder(order) {
@@ -105,8 +131,16 @@ function getMaintenanceRecords(params = {}) {
   return callCloudCached('maintenanceRecordEdit', { action: 'list', ...params }, 20000)
 }
 
+function getCachedMaintenanceRecords(params = {}) {
+  return getCachedCloud('maintenanceRecordEdit', { action: 'list', ...params }, 20000)
+}
+
 function getMaintenanceRecord(id) {
   return callCloudCached('maintenanceRecordEdit', { action: 'detail', id }, 30000)
+}
+
+function prefetchMaintenanceRecord(id) {
+  return getMaintenanceRecord(id).catch(() => null)
 }
 
 function saveMaintenanceRecord(record) {
@@ -137,12 +171,20 @@ function saveSubscribeMessageStatus(result, type) {
   return mutateCloud('messageSubscribe', { action: 'save', result, type })
 }
 
-function getEnergyReport() {
-  return callCloudCached('energyAnalysis', { action: 'report' }, 20000)
+function getEnergyReport(params = {}) {
+  return callCloudCached('energyAnalysis', { action: 'report', ...params }, 20000)
+}
+
+function getCachedEnergyReport(params = {}) {
+  return getCachedCloud('energyAnalysis', { action: 'report', ...params }, 20000)
 }
 
 function getEnergyDevices() {
   return callCloudCached('energyAnalysis', { action: 'devices' }, 30000)
+}
+
+function getCachedEnergyDevices() {
+  return getCachedCloud('energyAnalysis', { action: 'devices' }, 30000)
 }
 
 function saveEnergyData(record) {
@@ -151,6 +193,10 @@ function saveEnergyData(record) {
 
 function getEnergyTrend(params = {}) {
   return callCloudCached('energyAnalysis', { action: 'trend', ...params }, 20000)
+}
+
+function getCachedEnergyTrend(params = {}) {
+  return getCachedCloud('energyAnalysis', { action: 'trend', ...params }, 20000)
 }
 
 function calculateEnergy(params = {}) {
@@ -165,15 +211,28 @@ function generateDeviceQrCode(id, envVersion = 'release') {
   return callCloud('deviceQrCode', { id, envVersion })
 }
 
+function callAiAssistant(params = {}) {
+  return mutateCloud('aiAssistant', params)
+}
+
+function getAiLogs(params = {}) {
+  return callCloudCached('aiAssistant', { action: 'logs', ...params }, 10000)
+}
+
 module.exports = {
   login,
+  enterVisitor,
   getHomeData,
   getDevices,
   getDeviceDetail,
+  getCachedDeviceDetail,
+  prefetchDeviceDetail,
   saveDevice,
   deleteDevice,
   getWorkorders,
   getWorkorderDetail,
+  getCachedWorkorderDetail,
+  prefetchWorkorderDetail,
   saveWorkorder,
   dispatchWorkorder,
   startWorkorder,
@@ -181,13 +240,18 @@ module.exports = {
   deleteWorkorder,
   getAssignableUsers,
   getMaintenanceRecords,
+  getCachedMaintenanceRecords,
   getMaintenanceRecord,
+  prefetchMaintenanceRecord,
   saveMaintenanceRecord,
   deleteMaintenanceRecord,
   getEnergyReport,
+  getCachedEnergyReport,
   getEnergyDevices,
+  getCachedEnergyDevices,
   saveEnergyData,
   getEnergyTrend,
+  getCachedEnergyTrend,
   calculateEnergy,
   createEnergyReport,
   generateDeviceQrCode,
@@ -195,5 +259,7 @@ module.exports = {
   savePermissionUser,
   removePermissionUser,
   getSubscribeMessageStatus,
-  saveSubscribeMessageStatus
+  saveSubscribeMessageStatus,
+  callAiAssistant,
+  getAiLogs
 }

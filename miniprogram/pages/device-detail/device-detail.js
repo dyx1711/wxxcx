@@ -7,19 +7,34 @@ Page({
     activeTab: 0,
     loading: true,
     canEdit: false,
+    isVisitor: false,
     generatingQr: false,
     savingQr: false,
     qrVisible: false,
-    qrInfo: null
+    qrInfo: null,
+    needAlbumAuth: false,
+    pendingQrPath: '',
+    waitingAlbumAuth: false
   },
 
   onLoad(options) {
     const userInfo = app.globalData.userInfo
-    this.setData({ canEdit: !!(userInfo && userInfo.role === 'admin') })
+    this.setData({
+      canEdit: !!(userInfo && userInfo.role === 'admin'),
+      isVisitor: !!(userInfo && userInfo.role === 'visitor')
+    })
     const id = options.id || this.getIdFromScene(options.scene)
     if (id) {
       this.loadDevice(id)
     }
+  },
+
+  onShow() {
+    if (!this.data.waitingAlbumAuth || !this.data.pendingQrPath) return
+    const filePath = this.data.pendingQrPath
+    this.setData({ waitingAlbumAuth: false, savingQr: true, needAlbumAuth: false })
+    wx.showLoading({ title: '保存中' })
+    this.saveTempQrImage(filePath)
   },
 
   getIdFromScene(scene) {
@@ -34,27 +49,43 @@ Page({
   },
 
   async loadDevice(id) {
-    this.setData({ loading: true })
+    const cached = api.getCachedDeviceDetail(id)
+    if (cached && cached.code === 0 && cached.data) {
+      this.setData({ device: cached.data, loading: false })
+    } else {
+      this.setData({ loading: true })
+    }
     try {
       const res = await api.getDeviceDetail(id)
       if (res.code === 0 && res.data) {
-        this.setData({ device: res.data, loading: false })
+        this.setData({
+          device: res.data,
+          isVisitor: this.data.isVisitor || !!res.data.visitorView,
+          loading: false
+        })
         wx.setNavigationBarTitle({ title: '设备详情' })
       } else {
-        wx.showToast({ title: '设备不存在', icon: 'none' })
+        wx.showToast({ title: res.message || '设备不存在', icon: 'none' })
+        this.setData({ loading: false })
       }
     } catch (e) {
       wx.showToast({ title: '加载失败', icon: 'none' })
+      this.setData({ loading: false })
     }
   },
 
   switchTab(e) {
+    if (this.data.isVisitor) return
     const index = Number(e.currentTarget.dataset.index)
+    if (!this.data.device) return
     if (index === 1) {
+      api.getMaintenanceRecords({ deviceId: this.data.device.id }).catch(() => {})
       wx.navigateTo({ url: `/pages/maintenance-records/maintenance-records?deviceId=${this.data.device.id}` })
       return
     }
     if (index === 2) {
+      api.getEnergyTrend({ deviceId: this.data.device.id, periodType: 'day' }).catch(() => {})
+      api.getEnergyReport({ deviceId: this.data.device.id }).catch(() => {})
       wx.navigateTo({ url: `/pages/energy-report/energy-report?deviceId=${this.data.device.id}` })
       return
     }
@@ -62,25 +93,36 @@ Page({
   },
 
   editDevice() {
-    if (!this.data.device) return
+    if (!this.data.device || this.data.isVisitor) return
     wx.navigateTo({ url: `/pages/device-edit/device-edit?id=${this.data.device.id}` })
   },
 
   reportRepair() {
-    if (!this.data.device) return
+    if (!this.data.device || this.data.isVisitor) return
     wx.navigateTo({ url: `/pages/workorder-edit/workorder-edit?deviceId=${this.data.device.id}` })
+  },
+
+  goAiFault() {
+    if (!this.data.device || this.data.isVisitor) return
+    wx.navigateTo({ url: `/pages/ai-assistant/ai-assistant?action=diagnoseFault&deviceId=${this.data.device.id}` })
+  },
+
+  goAiMaintenance() {
+    if (!this.data.device || this.data.isVisitor) return
+    wx.navigateTo({ url: `/pages/ai-assistant/ai-assistant?action=maintenanceGuide&deviceId=${this.data.device.id}` })
   },
 
   goWorkorder(e) {
     const { id } = e.currentTarget.dataset
     if (!id) return
+    api.prefetchWorkorderDetail(id)
     wx.navigateTo({ url: `/pages/workorder-detail/workorder-detail?id=${id}` })
   },
 
   openGuideFile(e) {
     const { fileid, url, type } = e.currentTarget.dataset
-    if (!fileid) return
-    if (url && url !== fileid) {
+    if (!fileid && !url) return
+    if (url && (!fileid || url !== fileid)) {
       wx.showLoading({ title: '文件加载中' })
       wx.downloadFile({
         url,
@@ -129,7 +171,7 @@ Page({
   },
 
   closeQr() {
-    this.setData({ qrVisible: false })
+    this.setData({ qrVisible: false, needAlbumAuth: false, pendingQrPath: '', waitingAlbumAuth: false })
   },
 
   noop() {},
@@ -137,7 +179,7 @@ Page({
   saveQrImage() {
     const qrInfo = this.data.qrInfo
     if (!qrInfo || !qrInfo.fileID || this.data.savingQr) return
-    this.setData({ savingQr: true })
+    this.setData({ savingQr: true, needAlbumAuth: false, pendingQrPath: '', waitingAlbumAuth: false })
     wx.showLoading({ title: '保存中' })
     wx.cloud.downloadFile({
       fileID: qrInfo.fileID,
@@ -186,19 +228,7 @@ Page({
             fileType: 'png',
             quality: 1,
             success: temp => {
-              wx.saveImageToPhotosAlbum({
-                filePath: temp.tempFilePath,
-                success: () => {
-                  wx.hideLoading()
-                  this.setData({ savingQr: false })
-                  wx.showToast({ title: '已保存', icon: 'success' })
-                },
-                fail: () => {
-                  wx.hideLoading()
-                  this.setData({ savingQr: false })
-                  wx.showToast({ title: '保存失败，请开启相册权限', icon: 'none' })
-                }
-              })
+              this.saveTempQrImage(temp.tempFilePath)
             },
             fail: () => {
               wx.hideLoading()
@@ -214,6 +244,100 @@ Page({
         }
         image.src = qrPath
       })
+  },
+
+  saveTempQrImage(filePath) {
+    this.ensureAlbumPermission(filePath, () => {
+      wx.saveImageToPhotosAlbum({
+        filePath,
+        success: () => {
+          wx.hideLoading()
+          this.setData({ savingQr: false, needAlbumAuth: false, pendingQrPath: '' })
+          wx.showToast({ title: '已保存', icon: 'success' })
+        },
+        fail: err => {
+          wx.hideLoading()
+          const msg = err && err.errMsg ? err.errMsg : ''
+          if (this.isAlbumAuthError(msg)) {
+            this.showAlbumAuthButton(filePath)
+            return
+          }
+          this.setData({ savingQr: false })
+          wx.showToast({
+            title: '保存失败',
+            icon: 'none'
+          })
+        }
+      })
+    })
+  },
+
+  isAlbumAuthError(msg) {
+    return msg.indexOf('auth deny') > -1 ||
+      msg.indexOf('authorize no response') > -1 ||
+      msg.indexOf('permission') > -1 ||
+      msg.indexOf('scope.writePhotosAlbum') > -1
+  },
+
+  ensureAlbumPermission(filePath, next) {
+    wx.getSetting({
+      success: setting => {
+        const auth = setting.authSetting || {}
+        if (auth['scope.writePhotosAlbum']) {
+          next()
+          return
+        }
+        if (auth['scope.writePhotosAlbum'] === false) {
+          this.showAlbumAuthButton(filePath)
+          return
+        }
+        wx.authorize({
+          scope: 'scope.writePhotosAlbum',
+          success: next,
+          fail: () => this.showAlbumAuthButton(filePath)
+        })
+      },
+      fail: () => next()
+    })
+  },
+
+  showAlbumAuthButton(filePath) {
+    wx.hideLoading()
+    this.setData({
+      savingQr: false,
+      needAlbumAuth: true,
+      pendingQrPath: filePath,
+      waitingAlbumAuth: false
+    })
+    wx.showToast({ title: '请开启微信相册权限', icon: 'none' })
+  },
+
+  openAlbumAuthorizeSetting() {
+    if (!this.data.pendingQrPath) return
+    this.setData({ waitingAlbumAuth: true })
+    if (wx.openAppAuthorizeSetting) {
+      wx.openAppAuthorizeSetting({
+        fail: () => {
+          this.setData({ waitingAlbumAuth: false })
+          wx.showModal({
+            title: '开启相册权限',
+            content: '请到手机系统设置中，允许微信访问照片/相册后再返回保存。',
+            showCancel: false
+          })
+        }
+      })
+      return
+    }
+    wx.openSetting({
+      complete: () => {
+        this.setData({ waitingAlbumAuth: false })
+        wx.showModal({
+          title: '开启相册权限',
+          content: '如果这里没有相册选项，请到手机系统设置中允许微信访问照片/相册。',
+          showCancel: false
+        })
+      }
+    })
   },
 
   drawQrName(ctx, text, x, y, maxWidth, lineHeight) {
