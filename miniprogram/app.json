@@ -10,6 +10,8 @@
     "pages/my-workorders/my-workorders",
     "pages/maintenance-records/maintenance-records",
     "pages/maintenance-edit/maintenance-edit",
+    "pages/inspection-checkin/inspection-checkin",
+    "pages/inspection-records/inspection-records",
     "pages/ai-assistant/ai-assistant",
     "pages/ai-logs/ai-logs",
     "pages/energy-report/energy-report",

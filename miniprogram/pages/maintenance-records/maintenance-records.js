@@ -28,6 +28,12 @@ Page({
       { key: 'repair', label: '维修' }
     ],
     activeTab: 'all',
+    locations: ['全部'],
+    types: ['全部'],
+    selectedLocation: '全部',
+    selectedType: '全部',
+    selectedLocationIndex: 0,
+    selectedTypeIndex: 0,
     loading: true,
     deviceId: '',
     canEdit: false,
@@ -55,8 +61,22 @@ Page({
   async loadRecords() {
     const cached = api.getCachedMaintenanceRecords({ deviceId: this.data.deviceId })
     if (cached && cached.code === 0) {
-      const allRecords = ((cached.data && cached.data.list) || []).map(decorateRecord)
-      this.setData({ allRecords, loading: false })
+      const data = cached.data || {}
+      const allRecords = (data.list || []).map(decorateRecord)
+      const locations = data.locations || ['全部']
+      const types = data.types || ['全部']
+      const selectedLocation = locations.includes(this.data.selectedLocation) ? this.data.selectedLocation : '全部'
+      const selectedType = types.includes(this.data.selectedType) ? this.data.selectedType : '全部'
+      this.setData({
+        allRecords,
+        locations,
+        types,
+        selectedLocation,
+        selectedType,
+        selectedLocationIndex: Math.max(locations.indexOf(selectedLocation), 0),
+        selectedTypeIndex: Math.max(types.indexOf(selectedType), 0),
+        loading: false
+      })
       this.applyFilter()
     } else {
       this.setData({ loading: true })
@@ -65,7 +85,21 @@ Page({
       const res = await api.getMaintenanceRecords({ deviceId: this.data.deviceId })
       if (res.code === 0) {
         const allRecords = (res.data.list || []).map(decorateRecord)
-        this.setData({ allRecords, loading: false, loadedOnce: true })
+        const locations = res.data.locations || ['全部']
+        const types = res.data.types || ['全部']
+        const selectedLocation = locations.includes(this.data.selectedLocation) ? this.data.selectedLocation : '全部'
+        const selectedType = types.includes(this.data.selectedType) ? this.data.selectedType : '全部'
+        this.setData({
+          allRecords,
+          locations,
+          types,
+          selectedLocation,
+          selectedType,
+          selectedLocationIndex: Math.max(locations.indexOf(selectedLocation), 0),
+          selectedTypeIndex: Math.max(types.indexOf(selectedType), 0),
+          loading: false,
+          loadedOnce: true
+        })
         this.applyFilter()
       } else {
         wx.showToast({ title: res.message || '加载失败', icon: 'none' })
@@ -83,9 +117,41 @@ Page({
   },
 
   applyFilter() {
-    const { activeTab, allRecords } = this.data
-    const records = activeTab === 'all' ? allRecords : allRecords.filter(item => item.category === activeTab)
+    const { activeTab, allRecords, selectedLocation, selectedType } = this.data
+    const records = allRecords.filter(item => (
+      (activeTab === 'all' || item.category === activeTab) &&
+      (selectedLocation === '全部' || item.location === selectedLocation) &&
+      (selectedType === '全部' || item.deviceType === selectedType)
+    ))
     this.setData({ records })
+  },
+
+  onLocationChange(e) {
+    const index = Number(e.detail.value)
+    this.setData({
+      selectedLocationIndex: index,
+      selectedLocation: this.data.locations[index] || '全部'
+    })
+    this.applyFilter()
+  },
+
+  onTypeChange(e) {
+    const index = Number(e.detail.value)
+    this.setData({
+      selectedTypeIndex: index,
+      selectedType: this.data.types[index] || '全部'
+    })
+    this.applyFilter()
+  },
+
+  resetDeviceFilters() {
+    this.setData({
+      selectedLocation: '全部',
+      selectedType: '全部',
+      selectedLocationIndex: 0,
+      selectedTypeIndex: 0
+    })
+    this.applyFilter()
   },
 
   addRecord() {

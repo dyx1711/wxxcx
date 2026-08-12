@@ -68,6 +68,14 @@
           </view>
           <text class="arrow">›</text>
         </view>
+        <view wx:if="{{canViewInspectionRecords}}" class="menu-item" bindtap="goInspectionRecords">
+          <view class="menu-icon blue">📍</view>
+          <view class="menu-content">
+            <text class="menu-title">巡视记录</text>
+            <text class="menu-sub">按设备类型与时间查看巡视打卡</text>
+          </view>
+          <text class="arrow">›</text>
+        </view>
         <view class="menu-item no-border" bindtap="goEnergyReport">
           <view class="menu-icon purple">📊</view>
           <view class="menu-content">

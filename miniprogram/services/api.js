@@ -151,6 +151,14 @@ function deleteMaintenanceRecord(id) {
   return mutateCloud('maintenanceRecordDelete', { id })
 }
 
+function getInspectionRecords(params = {}) {
+  return callCloudCached('inspectionRecord', { action: 'list', ...params }, 15000)
+}
+
+function saveInspectionRecord(record) {
+  return mutateCloud('inspectionRecord', { action: 'create', record })
+}
+
 function getPermissionUsers() {
   return callCloudCached('userPermissionManage', { action: 'list' }, 30000)
 }
@@ -245,6 +253,8 @@ module.exports = {
   prefetchMaintenanceRecord,
   saveMaintenanceRecord,
   deleteMaintenanceRecord,
+  getInspectionRecords,
+  saveInspectionRecord,
   getEnergyReport,
   getCachedEnergyReport,
   getEnergyDevices,

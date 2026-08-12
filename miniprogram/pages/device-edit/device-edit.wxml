@@ -81,8 +81,8 @@
     </view>
   </view>
 
-  <view class="footer {{form.id || form._id ? 'two' : ''}}">
-    <button wx:if="{{form.id || form._id}}" class="delete-btn" bindtap="deleteDevice">删除设备</button>
+  <view class="footer {{canDelete && (form.id || form._id) ? 'two' : ''}}">
+    <button wx:if="{{canDelete && (form.id || form._id)}}" class="delete-btn" bindtap="deleteDevice">删除设备</button>
     <button class="save-btn" loading="{{saving}}" bindtap="saveDevice">保存设备</button>
   </view>
 </view>

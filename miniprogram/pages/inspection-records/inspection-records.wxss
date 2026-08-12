@@ -1,0 +1,52 @@
+.page {
+  min-height: 100vh;
+  padding: 24rpx 32rpx 60rpx;
+  box-sizing: border-box;
+  background: #F5F5F5;
+}
+
+.checkin-btn {
+  margin: 0 0 20rpx;
+  border-radius: 18rpx;
+  background: #EFF6FF;
+  color: #1E90FF;
+  font-size: 28rpx;
+  font-weight: 650;
+}
+.checkin-btn::after { border: none; }
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+.filter-picker { padding: 20rpx; border-radius: 18rpx; background: #FFFFFF; display: flex; align-items: center; gap: 10rpx; }
+.filter-label { color: #9CA3AF; font-size: 22rpx; }
+.filter-value { flex: 1; min-width: 0; color: #111827; font-size: 25rpx; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-arrow { color: #9CA3AF; font-size: 24rpx; }
+.reset-filter { grid-column: 1 / 3; color: #1E90FF; font-size: 24rpx; text-align: right; }
+
+.record-list { display: flex; flex-direction: column; gap: 16rpx; }
+.type-header { margin: 10rpx 0 -4rpx; color: #374151; font-size: 28rpx; font-weight: 700; }
+.record-card { padding: 28rpx; border-radius: 22rpx; background: #FFFFFF; box-shadow: 0 4rpx 16rpx rgba(15, 23, 42, 0.04); }
+.record-header { display: flex; align-items: flex-start; gap: 18rpx; }
+.record-device-main { flex: 1; min-width: 0; }
+.record-device { display: block; color: #111827; font-size: 30rpx; font-weight: 700; }
+.record-location { display: block; margin-top: 7rpx; color: #6B7280; font-size: 23rpx; }
+.status-badge { flex-shrink: 0; padding: 7rpx 18rpx; border-radius: 999rpx; font-size: 23rpx; font-weight: 650; }
+.status-normal { background: #DCFCE7; color: #15803D; }
+.status-abnormal { background: #FEE2E2; color: #DC2626; }
+.issue-description { display: block; margin-top: 20rpx; padding: 18rpx 20rpx; border-radius: 14rpx; background: #FEF2F2; color: #B91C1C; font-size: 25rpx; line-height: 1.6; }
+
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12rpx; margin-top: 20rpx; }
+.photo-grid image { width: 100%; aspect-ratio: 1; border-radius: 14rpx; background: #F3F4F6; }
+.record-footer { display: flex; justify-content: space-between; gap: 20rpx; margin-top: 20rpx; padding-top: 18rpx; border-top: 1rpx solid #F3F4F6; }
+.record-time, .record-inspector { color: #9CA3AF; font-size: 22rpx; }
+.record-inspector { text-align: right; }
+
+.loading { padding: 140rpx 0; color: #9CA3AF; font-size: 26rpx; text-align: center; }
+.empty { padding: 130rpx 20rpx; display: flex; flex-direction: column; align-items: center; }
+.empty-icon { width: 100rpx; height: 100rpx; border-radius: 30rpx; background: #E5E7EB; color: #9CA3AF; font-size: 36rpx; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.empty-title { margin-top: 24rpx; color: #374151; font-size: 30rpx; font-weight: 650; }
+.empty-desc { margin-top: 10rpx; color: #9CA3AF; font-size: 24rpx; text-align: center; }

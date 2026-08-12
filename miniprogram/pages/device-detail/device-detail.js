@@ -7,6 +7,8 @@ Page({
     activeTab: 0,
     loading: true,
     canEdit: false,
+    canInspect: false,
+    canViewInspectionRecords: false,
     isVisitor: false,
     generatingQr: false,
     savingQr: false,
@@ -20,7 +22,11 @@ Page({
   onLoad(options) {
     const userInfo = app.globalData.userInfo
     this.setData({
-      canEdit: !!(userInfo && userInfo.role === 'admin'),
+      canEdit: !!(userInfo && (userInfo.role === 'admin' || userInfo.role === 'editor')),
+      canInspect: !!(userInfo && ['admin', 'editor', 'viewer'].includes(userInfo.role)),
+      canViewInspectionRecords: !!(userInfo && (
+        userInfo.role === 'admin' || userInfo.role === 'editor'
+      )),
       isVisitor: !!(userInfo && userInfo.role === 'visitor')
     })
     const id = options.id || this.getIdFromScene(options.scene)
@@ -89,17 +95,27 @@ Page({
       wx.navigateTo({ url: `/pages/energy-report/energy-report?deviceId=${this.data.device.id}` })
       return
     }
+    if (index === 3) {
+      if (!this.data.canViewInspectionRecords) return
+      wx.navigateTo({ url: `/pages/inspection-records/inspection-records?deviceId=${this.data.device.id}` })
+      return
+    }
     this.setData({ activeTab: index })
   },
 
   editDevice() {
-    if (!this.data.device || this.data.isVisitor) return
+    if (!this.data.device || !this.data.canEdit || this.data.isVisitor) return
     wx.navigateTo({ url: `/pages/device-edit/device-edit?id=${this.data.device.id}` })
   },
 
   reportRepair() {
     if (!this.data.device || this.data.isVisitor) return
     wx.navigateTo({ url: `/pages/workorder-edit/workorder-edit?deviceId=${this.data.device.id}` })
+  },
+
+  startInspection() {
+    if (!this.data.device || !this.data.canInspect || this.data.isVisitor) return
+    wx.navigateTo({ url: `/pages/inspection-checkin/inspection-checkin?deviceId=${this.data.device.id}` })
   },
 
   goAiFault() {

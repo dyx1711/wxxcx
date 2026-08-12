@@ -17,6 +17,7 @@
   background: #fff;
   padding: 40rpx 32rpx;
   display: flex;
+  flex-wrap: wrap;
   gap: 32rpx;
   border-bottom: 1rpx solid #F3F4F6;
 }
@@ -50,17 +51,19 @@
 }
 
 .device-actions {
+  width: 100%;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 12rpx;
-  flex-shrink: 0;
 }
 
 .edit-btn,
 .repair-btn,
+.inspection-btn,
 .qr-btn {
+  flex: 1;
   margin: 0;
-  padding: 0 24rpx;
+  padding: 0 14rpx;
   height: 72rpx;
   line-height: 72rpx;
   border-radius: 16rpx;
@@ -71,6 +74,7 @@
 }
 
 .edit-btn::after,
+.inspection-btn::after,
 .qr-btn::after {
   border: none;
 }
@@ -83,6 +87,11 @@
 .repair-btn {
   background: #EFF6FF;
   color: #1E90FF;
+}
+
+.inspection-btn {
+  background: #FFF7ED;
+  color: #EA580C;
 }
 
 .qr-btn {
@@ -126,7 +135,7 @@
   flex: 1;
   text-align: center;
   padding: 24rpx 0;
-  font-size: 28rpx;
+  font-size: 25rpx;
   color: #6B7280;
 }
 

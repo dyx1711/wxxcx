@@ -1,0 +1,78 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading">设备加载中...</view>
+
+  <block wx:elif="{{device}}">
+    <view class="device-card">
+      <view class="device-icon">巡</view>
+      <view class="device-info">
+        <text class="device-name">{{device.name}}</text>
+        <text class="device-meta">{{device.type || '未分类'}} · {{device.location}}{{device.area ? ' · ' + device.area : ''}}</text>
+        <text wx:if="{{device.code}}" class="device-code">设备编号：{{device.code}}</text>
+      </view>
+    </view>
+
+    <view class="form-card">
+      <view class="field">
+        <text class="label">设备当前状态</text>
+        <view class="status-options">
+          <view class="status-option normal {{form.status === 'normal' ? 'active' : ''}}" data-status="normal" bindtap="selectStatus">
+            <view class="status-dot"></view>
+            <text>正常</text>
+          </view>
+          <view class="status-option abnormal {{form.status === 'abnormal' ? 'active' : ''}}" data-status="abnormal" bindtap="selectStatus">
+            <view class="status-dot"></view>
+            <text>异常</text>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{form.status === 'abnormal'}}" class="field">
+        <text class="label">问题描述 <text class="required">必填</text></text>
+        <textarea
+          value="{{form.issueDescription}}"
+          bindinput="onIssueInput"
+          maxlength="500"
+          placeholder="请描述异常现象、位置和需要跟进的问题"
+        />
+        <text class="word-count">{{form.issueDescription.length}}/500</text>
+      </view>
+
+      <view class="field no-border">
+        <text class="label">现场照片 <text class="required">至少 1 张</text></text>
+        <text class="camera-tip">仅支持调用相机现场拍摄，不可从相册选择，最多 3 张。</text>
+        <view wx:if="{{pendingPhoto && !uploading}}" class="upload-retry">
+          <view class="upload-retry-main">
+            <text class="upload-retry-title">现场照片尚未上传</text>
+            <text class="upload-retry-desc">照片已临时保留，可以直接重试，无需重新拍摄。</text>
+          </view>
+          <button class="retry-btn" bindtap="retryPhotoUpload">重新上传</button>
+          <text class="discard-btn" bindtap="discardPendingPhoto">放弃</text>
+        </view>
+        <view wx:if="{{uploading}}" class="upload-progress">
+          <view class="upload-progress-bar" style="width: {{uploadProgress}}%;"></view>
+          <text>{{uploadProgress}}%</text>
+        </view>
+        <view class="photo-grid">
+          <view class="photo-item" wx:for="{{form.images}}" wx:key="fileID">
+            <image src="{{item.url || item.fileID}}" mode="aspectFill" data-fileid="{{item.url || item.fileID}}" bindtap="previewPhoto" />
+            <text class="photo-remove" data-index="{{index}}" catchtap="removePhoto">×</text>
+          </view>
+          <view wx:if="{{form.images.length < 3}}" class="camera-button" bindtap="takePhoto">
+            <text class="camera-icon">＋</text>
+            <text class="camera-text">{{uploading ? '上传中' : '现场拍照'}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="footer">
+    <text class="submit-tip">提交成功后将自动保存当前打卡时间</text>
+    <button
+      class="submit-btn"
+      disabled="{{saving || uploading || !form.images.length}}"
+      loading="{{saving}}"
+      bindtap="submitInspection"
+    >上传巡视记录</button>
+  </view>
+</view>

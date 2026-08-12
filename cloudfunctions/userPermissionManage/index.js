@@ -26,7 +26,7 @@ function canManage(user) {
 function getRoleName(role) {
   if (role === 'admin') return '管理员'
   if (role === 'editor') return '维护成员'
-  return '浏览成员'
+  return '成员'
 }
 
 function normalizeUser(input = {}) {

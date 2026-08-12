@@ -59,6 +59,7 @@ Page({
   data: {
     isLoggedIn: false,
     userInfo: null,
+    canViewInspectionRecords: false,
     logging: false,
     visitorOpenid: '',
     visitorEntering: false,
@@ -83,7 +84,10 @@ Page({
     }
     this.setData({
       isLoggedIn: app.globalData.isLoggedIn,
-      userInfo: app.globalData.userInfo
+      userInfo: app.globalData.userInfo,
+      canViewInspectionRecords: !!(app.globalData.userInfo && (
+        app.globalData.userInfo.role === 'admin' || app.globalData.userInfo.role === 'editor'
+      ))
     })
     if (app.globalData.isLoggedIn) this.loadSubscribeStatus()
   },
@@ -97,7 +101,11 @@ Page({
       wx.hideLoading()
       if (res.code === 0) {
         app.setUserInfo(res.data)
-        this.setData({ isLoggedIn: true, userInfo: res.data })
+        this.setData({
+          isLoggedIn: true,
+          userInfo: res.data,
+          canViewInspectionRecords: res.data.role === 'admin' || res.data.role === 'editor'
+        })
         this.loadSubscribeStatus()
         wx.showToast({ title: '登录成功', icon: 'success' })
       } else if (res.code === 403 && res.data && res.data.openid) {
@@ -170,6 +178,13 @@ Page({
   goMaintenanceRecords() {
     this.requireLogin(() => {
       wx.navigateTo({ url: '/pages/maintenance-records/maintenance-records' })
+    })
+  },
+
+  goInspectionRecords() {
+    this.requireLogin(() => {
+      if (!this.data.canViewInspectionRecords) return
+      wx.navigateTo({ url: '/pages/inspection-records/inspection-records' })
     })
   },
 
@@ -288,6 +303,7 @@ Page({
           this.setData({
             isLoggedIn: false,
             userInfo: null,
+            canViewInspectionRecords: false,
             subscribeConfigured: false,
             subscribeEnabled: false,
             subscribeTemplates: {},

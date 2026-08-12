@@ -1,6 +1,24 @@
 <view class="page">
   <button wx:if="{{canEdit}}" class="add-btn" bindtap="addRecord">新增维修保养记录</button>
 
+  <view wx:if="{{!deviceId}}" class="device-filters">
+    <picker mode="selector" range="{{locations}}" value="{{selectedLocationIndex}}" bindchange="onLocationChange">
+      <view class="filter-picker">
+        <text class="filter-label">地点</text>
+        <text class="filter-value">{{selectedLocation}}</text>
+        <text class="filter-arrow">⌄</text>
+      </view>
+    </picker>
+    <picker mode="selector" range="{{types}}" value="{{selectedTypeIndex}}" bindchange="onTypeChange">
+      <view class="filter-picker">
+        <text class="filter-label">设备类型</text>
+        <text class="filter-value">{{selectedType}}</text>
+        <text class="filter-arrow">⌄</text>
+      </view>
+    </picker>
+    <text wx:if="{{selectedLocation !== '全部' || selectedType !== '全部'}}" class="reset-device-filter" bindtap="resetDeviceFilters">重置筛选</text>
+  </view>
+
   <view class="tabs">
     <text
       wx:for="{{tabs}}"

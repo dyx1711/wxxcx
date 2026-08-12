@@ -43,7 +43,7 @@ Page({
       isVisitor: accessRole === 'visitor',
       accessRole,
       mineOnly: !!mineOnly,
-      canEdit: !!(userInfo && userInfo.role === 'admin')
+      canEdit: !!(userInfo && (userInfo.role === 'admin' || userInfo.role === 'editor'))
     })
     if (isLoggedIn) {
       wx.setNavigationBarTitle({ title: mineOnly ? '我的设备' : '目录' })

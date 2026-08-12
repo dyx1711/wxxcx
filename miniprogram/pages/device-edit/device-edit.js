@@ -7,6 +7,7 @@ Page({
     id: '',
     loading: false,
     saving: false,
+    canDelete: false,
     uploading: false,
     uploadingGuide: false,
     form: {
@@ -37,11 +38,12 @@ Page({
 
   onLoad(options) {
     const userInfo = app.globalData.userInfo
-    if (!userInfo || userInfo.role !== 'admin') {
+    if (!userInfo || !['admin', 'editor'].includes(userInfo.role)) {
       wx.showToast({ title: '无编辑权限', icon: 'none' })
       setTimeout(() => wx.navigateBack(), 800)
       return
     }
+    this.setData({ canDelete: true })
     if (options.id) {
       this.setData({ id: options.id })
       this.loadDevice(options.id)
@@ -252,6 +254,7 @@ Page({
   },
 
   deleteDevice() {
+    if (!this.data.canDelete) return
     if (!this.data.form.id && !this.data.form._id) return
     wx.showModal({
       title: '删除设备',

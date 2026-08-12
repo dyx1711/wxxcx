@@ -65,6 +65,32 @@ function validateImages(images) {
   return images.every(image => image.fileID)
 }
 
+function naturalCompare(a = '', b = '') {
+  return String(a).localeCompare(String(b), 'zh-Hans-CN', {
+    numeric: true,
+    sensitivity: 'base'
+  })
+}
+
+function buildDeviceLookup(devices = []) {
+  return devices.reduce((lookup, device) => {
+    if (device._id) lookup.byId[device._id] = device
+    if (device.name && !lookup.byName[device.name]) lookup.byName[device.name] = device
+    return lookup
+  }, { byId: {}, byName: {} })
+}
+
+function enrichRecordDevice(record = {}, lookup) {
+  const device = record.deviceId && lookup.byId[record.deviceId] ||
+    record.deviceName && lookup.byName[record.deviceName] || {}
+  return {
+    ...record,
+    deviceType: device.type || record.deviceType || '未分类',
+    location: device.location || record.location || '未设置地点',
+    area: device.area || record.area || ''
+  }
+}
+
 async function addFileAccessUrls(records = []) {
   const fileIDs = []
   records.forEach(record => {
@@ -133,15 +159,30 @@ exports.main = async (event = {}) => {
       const res = await db.collection(RECORDS).where(query).orderBy('date', 'desc').limit(200).get()
       rows = res.data
     }
+    const devicesRes = await db.collection(DEVICES).where({ deleted: _.neq(true) }).field({
+      _id: true,
+      name: true,
+      type: true,
+      location: true,
+      area: true
+    }).limit(1000).get().catch(() => ({ data: [] }))
+    const lookup = buildDeviceLookup(devicesRes.data || [])
     const map = {}
     rows.forEach(item => {
       if (item._id) map[item._id] = item
     })
     const records = Object.keys(map)
-      .map(id => ({ ...map[id], id }))
+      .map(id => enrichRecordDevice({ ...map[id], id }, lookup))
       .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
     const list = await addFileAccessUrls(records)
-    return ok({ list, total: list.length })
+    const locations = Array.from(new Set(list.map(item => item.location).filter(Boolean))).sort(naturalCompare)
+    const types = Array.from(new Set(list.map(item => item.deviceType).filter(Boolean))).sort(naturalCompare)
+    return ok({
+      list,
+      total: list.length,
+      locations: ['全部', ...locations],
+      types: ['全部', ...types]
+    })
   }
 
   if (action === 'detail') {

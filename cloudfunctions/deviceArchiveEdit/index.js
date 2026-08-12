@@ -22,8 +22,8 @@ async function getUser(openid) {
   return res.data[0]
 }
 
-function canEdit(user) {
-  return user && user.role === 'admin'
+function canManageDevices(user) {
+  return user && (user.role === 'admin' || user.role === 'editor')
 }
 
 function pad(n) {
@@ -211,9 +211,8 @@ async function deleteRelatedEnergyData(device, openid, now) {
 exports.main = async (event = {}) => {
   const { OPENID } = cloud.getWXContext()
   const user = await getUser(OPENID)
-  if (!canEdit(user)) return fail(403, '无编辑设备档案权限')
-
   const action = event.action || 'update'
+  if (!canManageDevices(user)) return fail(403, '无编辑设备档案权限')
   const now = db.serverDate()
 
   if (action === 'delete') {

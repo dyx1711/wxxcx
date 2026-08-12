@@ -10,11 +10,12 @@
         <text class="device-name">{{device.name}}</text>
         <status-tag status="{{device.displayStatus || device.status}}" text="{{device.displayStatusLabel}}" />
       </view>
-      <text class="device-meta">型号：{{device.model}} · {{device.typeLabel}}</text>
+      <text class="device-meta">型号：{{device.model}} · {{device.type || '未分类'}}</text>
       <text class="device-meta">位置：{{device.location}} · {{device.area}}{{device.position ? ' · ' + device.position : ''}}</text>
     </view>
     <view wx:if="{{!isVisitor}}" class="device-actions">
       <button class="repair-btn" bindtap="reportRepair">报修</button>
+      <button wx:if="{{canInspect}}" class="inspection-btn" bindtap="startInspection">巡视打卡</button>
       <button class="qr-btn" loading="{{generatingQr}}" bindtap="generateQrCode">二维码</button>
       <button wx:if="{{canEdit}}" class="edit-btn" bindtap="editDevice">编辑</button>
     </view>
@@ -25,6 +26,7 @@
     <text class="tab {{activeTab === 0 ? 'active' : ''}}" data-index="0" bindtap="switchTab">基本信息</text>
     <text class="tab {{activeTab === 1 ? 'active' : ''}}" data-index="1" bindtap="switchTab">维修记录</text>
     <text class="tab {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">能耗分析</text>
+    <text wx:if="{{canViewInspectionRecords}}" class="tab {{activeTab === 3 ? 'active' : ''}}" data-index="3" bindtap="switchTab">巡视记录</text>
   </view>
 
   <view class="content" wx:if="{{activeTab === 0}}">
