@@ -37,7 +37,7 @@
         <text class="welcome-name">你好，{{userInfo.nickName}}</text>
         <text class="welcome-dept">{{userInfo.department}} · {{userInfo.roleName || userInfo.role}}</text>
       </view>
-      <view wx:if="{{!isVisitor}}" class="ai-helper-entry" bindtap="goAiKnowledge">
+      <view wx:if="{{!isVisitor && aiEnabled}}" class="ai-helper-entry" bindtap="goAiKnowledge">
         <view class="ai-helper-icon">AI</view>
         <text class="ai-helper-text">AI设备助手</text>
       </view>

@@ -19,6 +19,7 @@ App({
   globalData: {
     userInfo: null,
     isLoggedIn: false,
+    aiEnabled: false,
     catalogMineOnly: false,
     catalogNeedsRefresh: false
   },
@@ -44,6 +45,7 @@ App({
     const normalized = normalizeUserInfo(userInfo)
     this.globalData.userInfo = normalized
     this.globalData.isLoggedIn = !!normalized
+    this.globalData.aiEnabled = false
     if (normalized && normalized.role !== 'visitor') {
       auth.saveUserInfo(normalized)
     } else {
@@ -61,5 +63,28 @@ App({
 
   isVisitor() {
     return !!(this.globalData.userInfo && this.globalData.userInfo.role === 'visitor')
+  },
+
+  async refreshAiFeature() {
+    if (!this.globalData.isLoggedIn || this.isVisitor()) {
+      this.globalData.aiEnabled = false
+      return false
+    }
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'featureConfig',
+        data: { action: 'get' }
+      })
+      const enabled = !!(res.result && res.result.code === 0 && res.result.data && res.result.data.aiEnabled)
+      this.globalData.aiEnabled = enabled
+      return enabled
+    } catch (e) {
+      this.globalData.aiEnabled = false
+      return false
+    }
+  },
+
+  setAiEnabled(enabled) {
+    this.globalData.aiEnabled = enabled === true
   }
 })

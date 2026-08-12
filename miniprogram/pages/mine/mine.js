@@ -60,6 +60,7 @@ Page({
     isLoggedIn: false,
     userInfo: null,
     canViewInspectionRecords: false,
+    aiEnabled: false,
     logging: false,
     visitorOpenid: '',
     visitorEntering: false,
@@ -90,6 +91,12 @@ Page({
       ))
     })
     if (app.globalData.isLoggedIn) this.loadSubscribeStatus()
+    if (app.globalData.isLoggedIn) this.refreshAiFeature()
+  },
+
+  async refreshAiFeature() {
+    const aiEnabled = await app.refreshAiFeature()
+    this.setData({ aiEnabled })
   },
 
   async handleLogin() {
@@ -106,6 +113,7 @@ Page({
           userInfo: res.data,
           canViewInspectionRecords: res.data.role === 'admin' || res.data.role === 'editor'
         })
+        this.refreshAiFeature()
         this.loadSubscribeStatus()
         wx.showToast({ title: '登录成功', icon: 'success' })
       } else if (res.code === 403 && res.data && res.data.openid) {
@@ -202,6 +210,7 @@ Page({
 
   goAiLogs() {
     this.requireLogin(() => {
+      if (!this.data.aiEnabled || !this.data.userInfo || this.data.userInfo.role !== 'admin') return
       wx.navigateTo({ url: '/pages/ai-logs/ai-logs' })
     })
   },
@@ -304,6 +313,7 @@ Page({
             isLoggedIn: false,
             userInfo: null,
             canViewInspectionRecords: false,
+            aiEnabled: false,
             subscribeConfigured: false,
             subscribeEnabled: false,
             subscribeTemplates: {},

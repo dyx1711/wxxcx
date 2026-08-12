@@ -30,7 +30,7 @@
   </view>
 
   <view class="content" wx:if="{{activeTab === 0}}">
-    <view wx:if="{{!isVisitor}}" class="card ai-card">
+    <view wx:if="{{!isVisitor && aiEnabled}}" class="card ai-card">
       <text class="card-title">AI 运维助手</text>
       <view class="ai-actions">
         <view class="ai-entry" bindtap="goAiFault">

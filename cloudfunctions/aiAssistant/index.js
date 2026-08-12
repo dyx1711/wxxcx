@@ -10,6 +10,8 @@ const WORKORDERS = 'repair_workorders'
 const RECORDS = 'maintenance_records'
 const USERS = 'users'
 const AI_LOGS = 'ai_logs'
+const CONFIG = 'system_config'
+const FEATURE_ID = 'feature_flags'
 const YUANQI_ENDPOINT = 'https://open.hunyuan.tencent.com/openapi/v1/agent/chat/completions'
 
 const ACTIONS = {
@@ -60,6 +62,11 @@ function canView(user) {
 
 function canManage(user) {
   return user && user.role === 'admin'
+}
+
+async function isAiEnabled() {
+  const res = await db.collection(CONFIG).doc(FEATURE_ID).get().catch(() => null)
+  return !!(res && res.data && res.data.aiEnabled)
 }
 
 function displayName(user = {}) {
@@ -395,6 +402,7 @@ exports.main = async (event = {}) => {
   const action = event.action || 'askKnowledge'
 
   if (!canView(user)) return fail(403, '无 AI 助手使用权限')
+  if (!await isAiEnabled()) return fail(403, 'AI 功能当前已关闭')
   if (action === 'logs') {
     if (!canManage(user)) return fail(403, '仅管理员可查看 AI 记录')
     return listLogs(event)

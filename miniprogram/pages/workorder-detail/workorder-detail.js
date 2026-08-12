@@ -9,6 +9,7 @@ Page({
     loading: true,
     uploading: false,
     canManage: false,
+    aiEnabled: false,
     users: [],
     userLabels: [],
     assigneeIndex: 0,
@@ -26,6 +27,11 @@ Page({
       this.loadOrder(options.id)
       if (this.data.canManage) this.loadUsers()
     }
+  },
+
+  async onShow() {
+    const aiEnabled = await app.refreshAiFeature()
+    this.setData({ aiEnabled })
   },
 
   async loadOrder(id) {
@@ -71,7 +77,7 @@ Page({
   },
 
   goAiSummary() {
-    if (!this.data.order) return
+    if (!this.data.order || !this.data.aiEnabled) return
     wx.navigateTo({ url: `/pages/ai-assistant/ai-assistant?action=summarizeWorkorder&workorderId=${this.data.order.id}` })
   },
 

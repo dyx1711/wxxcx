@@ -9,6 +9,7 @@ Page({
     canEdit: false,
     canInspect: false,
     canViewInspectionRecords: false,
+    aiEnabled: false,
     isVisitor: false,
     generatingQr: false,
     savingQr: false,
@@ -36,11 +37,17 @@ Page({
   },
 
   onShow() {
+    this.refreshAiFeature()
     if (!this.data.waitingAlbumAuth || !this.data.pendingQrPath) return
     const filePath = this.data.pendingQrPath
     this.setData({ waitingAlbumAuth: false, savingQr: true, needAlbumAuth: false })
     wx.showLoading({ title: '保存中' })
     this.saveTempQrImage(filePath)
+  },
+
+  async refreshAiFeature() {
+    const aiEnabled = await app.refreshAiFeature()
+    this.setData({ aiEnabled })
   },
 
   getIdFromScene(scene) {
@@ -119,12 +126,12 @@ Page({
   },
 
   goAiFault() {
-    if (!this.data.device || this.data.isVisitor) return
+    if (!this.data.device || !this.data.aiEnabled || this.data.isVisitor) return
     wx.navigateTo({ url: `/pages/ai-assistant/ai-assistant?action=diagnoseFault&deviceId=${this.data.device.id}` })
   },
 
   goAiMaintenance() {
-    if (!this.data.device || this.data.isVisitor) return
+    if (!this.data.device || !this.data.aiEnabled || this.data.isVisitor) return
     wx.navigateTo({ url: `/pages/ai-assistant/ai-assistant?action=maintenanceGuide&deviceId=${this.data.device.id}` })
   },
 

@@ -179,6 +179,14 @@ function saveSubscribeMessageStatus(result, type) {
   return mutateCloud('messageSubscribe', { action: 'save', result, type })
 }
 
+function getFeatureConfig() {
+  return callCloud('featureConfig', { action: 'get' })
+}
+
+function setAiEnabled(enabled) {
+  return mutateCloud('featureConfig', { action: 'setAiEnabled', enabled: enabled === true })
+}
+
 function getEnergyReport(params = {}) {
   return callCloudCached('energyAnalysis', { action: 'report', ...params }, 20000)
 }
@@ -270,6 +278,8 @@ module.exports = {
   removePermissionUser,
   getSubscribeMessageStatus,
   saveSubscribeMessageStatus,
+  getFeatureConfig,
+  setAiEnabled,
   callAiAssistant,
   getAiLogs
 }

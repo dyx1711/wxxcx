@@ -1,4 +1,5 @@
 const api = require('../../services/api')
+const app = getApp()
 
 const ACTION_CONFIG = {
   diagnoseFault: {
@@ -54,7 +55,13 @@ Page({
     loading: false
   },
 
-  onLoad(options = {}) {
+  async onLoad(options = {}) {
+    const aiEnabled = await app.refreshAiFeature()
+    if (!aiEnabled) {
+      wx.showToast({ title: 'AI 功能当前已关闭', icon: 'none' })
+      setTimeout(() => wx.navigateBack(), 800)
+      return
+    }
     const action = ACTION_CONFIG[options.action] ? options.action : 'askKnowledge'
     const config = ACTION_CONFIG[action]
     this.setData({
@@ -82,6 +89,11 @@ Page({
 
   async submit() {
     if (this.data.loading) return
+    const aiEnabled = await app.refreshAiFeature()
+    if (!aiEnabled) {
+      wx.showToast({ title: 'AI 功能当前已关闭', icon: 'none' })
+      return
+    }
     if (this.data.action === 'askKnowledge' && !this.data.input.trim()) {
       wx.showToast({ title: '请输入问题', icon: 'none' })
       return

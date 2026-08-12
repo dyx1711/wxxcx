@@ -7,6 +7,8 @@ Page({
   data: {
     userInfo: null,
     canManage: false,
+    aiEnabled: false,
+    aiFeatureLoading: false,
     loadingUsers: false,
     whitelist: [],
     roleOptions: ['viewer', 'editor', 'admin'],
@@ -30,8 +32,57 @@ Page({
   onShow() {
     const userInfo = app.globalData.userInfo
     const canManage = !!(userInfo && userInfo.role === 'admin')
-    this.setData({ userInfo, canManage })
-    if (canManage) this.loadUsers()
+    this.setData({ userInfo, canManage, aiEnabled: false })
+    if (canManage) {
+      this.loadUsers()
+      this.loadAiFeature()
+    }
+  },
+
+  async loadAiFeature() {
+    try {
+      const res = await api.getFeatureConfig()
+      const aiEnabled = !!(res.code === 0 && res.data && res.data.aiEnabled)
+      app.setAiEnabled(aiEnabled)
+      this.setData({ aiEnabled })
+    } catch (e) {
+      app.setAiEnabled(false)
+      this.setData({ aiEnabled: false })
+    }
+  },
+
+  toggleAiFeature() {
+    if (!this.data.canManage || this.data.aiFeatureLoading) return
+    const enabled = !this.data.aiEnabled
+    wx.showModal({
+      title: enabled ? '打开 AI 功能' : '关闭 AI 功能',
+      content: enabled
+        ? '打开后，所有正式成员可看到并使用 AI 相关功能。'
+        : '关闭后，所有 AI 入口将隐藏，AI 云函数也会停止提供服务。',
+      confirmText: enabled ? '确认打开' : '确认关闭',
+      confirmColor: enabled ? '#16A34A' : '#EF4444',
+      success: async modalRes => {
+        if (!modalRes.confirm) return
+        this.setData({ aiFeatureLoading: true })
+        wx.showLoading({ title: '正在设置' })
+        try {
+          const res = await api.setAiEnabled(enabled)
+          wx.hideLoading()
+          if (res.code !== 0) {
+            wx.showToast({ title: res.message || '设置失败', icon: 'none' })
+            return
+          }
+          app.setAiEnabled(enabled)
+          this.setData({ aiEnabled: enabled })
+          wx.showToast({ title: enabled ? 'AI 功能已打开' : 'AI 功能已关闭', icon: 'success' })
+        } catch (e) {
+          wx.hideLoading()
+          wx.showToast({ title: '设置失败，请重试', icon: 'none' })
+        } finally {
+          this.setData({ aiFeatureLoading: false })
+        }
+      }
+    })
   },
 
   clearCache() {

@@ -103,7 +103,7 @@
           </view>
           <text class="subscribe-state {{subscribePreferences.maintenanceCreated ? 'on' : 'off'}}">{{subscribePreferences.maintenanceCreated ? '已授权' : '授权一次'}}</text>
         </view>
-        <view wx:if="{{userInfo.role === 'admin'}}" class="menu-item" bindtap="goAiLogs">
+        <view wx:if="{{aiEnabled && userInfo.role === 'admin'}}" class="menu-item" bindtap="goAiLogs">
           <view class="menu-icon purple">AI</view>
           <view class="menu-content">
             <text class="menu-title">AI 使用记录</text>

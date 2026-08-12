@@ -1,4 +1,5 @@
 const api = require('../../services/api')
+const app = getApp()
 
 Page({
   data: {
@@ -6,7 +7,14 @@ Page({
     logs: []
   },
 
-  onLoad() {
+  async onLoad() {
+    const user = app.globalData.userInfo
+    const aiEnabled = await app.refreshAiFeature()
+    if (!aiEnabled || !user || user.role !== 'admin') {
+      wx.showToast({ title: '无 AI 使用记录权限', icon: 'none' })
+      setTimeout(() => wx.navigateBack(), 800)
+      return
+    }
     this.loadLogs()
   },
 

@@ -73,5 +73,17 @@
         <text class="remove" data-openid="{{item.openid}}" catchtap="removeWhitelist">移出</text>
       </view>
     </view>
+
+    <view class="admin-card ai-feature-card">
+      <view class="ai-feature-head">
+        <text class="section-title ai-feature-title">AI 功能管理</text>
+        <text class="ai-feature-status {{aiEnabled ? 'enabled' : 'disabled'}}">{{aiEnabled ? '已打开' : '已关闭'}}</text>
+      </view>
+      <button
+        class="ai-feature-btn {{aiEnabled ? 'close' : 'open'}}"
+        loading="{{aiFeatureLoading}}"
+        bindtap="toggleAiFeature"
+      >{{aiEnabled ? '关闭 AI 功能' : '打开 AI 功能'}}</button>
+    </view>
   </block>
 </view>

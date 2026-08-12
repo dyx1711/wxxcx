@@ -38,6 +38,7 @@ Page({
     deviceId: '',
     canEdit: false,
     canDelete: false,
+    aiEnabled: false,
     loadedOnce: false
   },
 
@@ -53,9 +54,15 @@ Page({
   },
 
   onShow() {
+    this.refreshAiFeature()
     if (this.data.loadedOnce && (this.data.deviceId || this.data.allRecords.length)) {
       this.loadRecords()
     }
+  },
+
+  async refreshAiFeature() {
+    const aiEnabled = await app.refreshAiFeature()
+    this.setData({ aiEnabled })
   },
 
   async loadRecords() {
@@ -167,6 +174,7 @@ Page({
   },
 
   summarizeRecord(e) {
+    if (!this.data.aiEnabled) return
     const { id } = e.currentTarget.dataset
     if (!id) return
     wx.navigateTo({ url: `/pages/ai-assistant/ai-assistant?action=summarizeRecord&recordId=${id}` })

@@ -10,7 +10,7 @@
   </view>
 
   <view class="content">
-    <view class="card ai-card" bindtap="goAiSummary">
+    <view wx:if="{{aiEnabled}}" class="card ai-card" bindtap="goAiSummary">
       <view class="ai-entry">
         <view class="ai-entry-icon">AI</view>
         <view class="ai-entry-main">

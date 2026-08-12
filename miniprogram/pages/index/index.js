@@ -15,6 +15,7 @@ Page({
     loading: true,
     dateStr: '',
     userInfo: null,
+    aiEnabled: false,
     stats: null,
     todos: [],
     maintenanceTypes: [],
@@ -42,11 +43,17 @@ Page({
       dateStr: formatDate(new Date())
     })
     if (app.globalData.isLoggedIn) {
+      this.refreshAiFeature()
       this.loadData()
     } else {
       this.setData({ loading: false })
       this.loadIdentity()
     }
+  },
+
+  async refreshAiFeature() {
+    const aiEnabled = await app.refreshAiFeature()
+    this.setData({ aiEnabled })
   },
 
   async loadIdentity() {
@@ -65,6 +72,7 @@ Page({
         })
         const tabBar = typeof this.getTabBar === 'function' && this.getTabBar()
         if (tabBar && tabBar.syncRole) tabBar.syncRole(res.data.role)
+        this.refreshAiFeature()
         this.loadData()
         return
       }
@@ -277,7 +285,7 @@ Page({
   },
 
   goAiKnowledge() {
-    if (!app.checkLogin(true)) return
+    if (!app.checkLogin(true) || !this.data.aiEnabled) return
     wx.navigateTo({ url: '/pages/ai-assistant/ai-assistant?action=askKnowledge' })
   },
 

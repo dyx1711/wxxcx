@@ -75,7 +75,7 @@
         <text class="record-date">{{item.date}}</text>
         <text class="record-operator">操作人：{{item.operator}}</text>
       </view>
-      <button class="ai-btn" data-id="{{item.id}}" catchtap="summarizeRecord">AI 整理结论</button>
+      <button wx:if="{{aiEnabled}}" class="ai-btn" data-id="{{item.id}}" catchtap="summarizeRecord">AI 整理结论</button>
       <button wx:if="{{canDelete}}" class="delete-btn" data-id="{{item.id}}" catchtap="deleteRecord">删除</button>
     </view>
   </view>
