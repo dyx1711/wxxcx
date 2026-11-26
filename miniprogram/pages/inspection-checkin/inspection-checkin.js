@@ -22,7 +22,9 @@ function compressPhoto(filePath) {
   return new Promise(resolve => {
     wx.compressImage({
       src: filePath,
-      quality: 75,
+      quality: 55,
+      compressedWidth: 1280,
+      compressedHeight: 1280,
       success: res => resolve(res.tempFilePath || filePath),
       fail: () => resolve(filePath)
     })

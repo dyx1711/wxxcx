@@ -8,7 +8,6 @@
   </view>
 
   <block wx:else>
-    <view wx:if="{{isVisitor}}" class="visitor-catalog-tip">访问者仅可浏览 4 台输水泵、3 台前加氯、3 台主加氯和 3 台补加氯设备。</view>
     <!-- 搜索栏 -->
     <view class="search-bar">
       <view class="search-input-wrap">
@@ -76,5 +75,6 @@
         <button class="btn-outline" bindtap="resetFilters">清除筛选</button>
       </view>
     </view>
+    <view wx:if="{{isVisitor}}" class="visitor-catalog-tip">访问完整设备请正式登录</view>
   </block>
 </view>

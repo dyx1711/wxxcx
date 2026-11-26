@@ -64,6 +64,7 @@ Page({
     logging: false,
     visitorOpenid: '',
     visitorEntering: false,
+    pendingVisitorApplications: 0,
     subscribeLoading: false,
     subscribeLoadingType: '',
     subscribeConfigured: false,
@@ -92,6 +93,26 @@ Page({
     })
     if (app.globalData.isLoggedIn) this.loadSubscribeStatus()
     if (app.globalData.isLoggedIn) this.refreshAiFeature()
+    if (app.globalData.userInfo && app.globalData.userInfo.role === 'admin') this.loadVisitorSummary()
+  },
+
+  async loadVisitorSummary() {
+    try {
+      const res = await api.visitorAccess({ action: 'summary' })
+      if (res.code === 0) this.setData({ pendingVisitorApplications: res.data.pending })
+    } catch (error) {
+      this.setData({ pendingVisitorApplications: 0 })
+    }
+  },
+
+  goVisitorApplications() {
+    if (!app.globalData.userInfo || app.globalData.userInfo.role !== 'admin') return
+    wx.navigateTo({ url: '/pages/visitor-admin/visitor-admin?mode=applications' })
+  },
+
+  goVisitorRecords() {
+    if (!app.globalData.userInfo || app.globalData.userInfo.role !== 'admin') return
+    wx.navigateTo({ url: '/pages/visitor-admin/visitor-admin?mode=records' })
   },
 
   async refreshAiFeature() {
@@ -133,15 +154,7 @@ Page({
   },
 
   handleVisitorEntry() {
-    if (!this.data.visitorOpenid || this.data.visitorEntering) return
-    wx.showModal({
-      title: '访问者模式说明',
-      content: '访问者仅能浏览指定设备和基本信息，维修指南文件可以打开，其余功能不可用。完整体验请告知管理员您的 OpenID。',
-      confirmText: '继续进入',
-      success: res => {
-        if (res.confirm) this.enterVisitor()
-      }
-    })
+    wx.switchTab({ url: '/pages/index/index' })
   },
 
   async enterVisitor() {

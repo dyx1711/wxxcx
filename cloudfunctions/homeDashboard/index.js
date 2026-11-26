@@ -10,7 +10,7 @@ const WORKORDERS = 'repair_workorders'
 const ENERGY = 'energy_records'
 const CONFIG = 'app_config'
 const SUBSCRIBE_CONFIG_ID = 'subscribeMessage'
-const VISITOR_AREA_KEYS = ['secondaryPumpRoom', 'sodiumHypochloriteRoom']
+const VISITOR_AREA_KEYS = ['secondaryPumpRoom', 'sodiumHypochloriteRoom', 'blowerRoom']
 
 const DEFAULT_FIELD_MAPS = {
   maintenanceCreated: {
@@ -53,7 +53,9 @@ async function getUser(openid) {
 }
 
 function canView(user) {
-  return user && (user.role === 'visitor' || user.role === 'admin' || user.permissions && user.permissions.canView)
+  return user && (user.role === 'visitor'
+    ? user.visitorApproved === true && user.visitorExpiresAt > Date.now()
+    : user.role === 'admin' || user.permissions && user.permissions.canView)
 }
 
 function canManage(user) {
@@ -489,18 +491,25 @@ exports.main = async () => {
     const devicesRes = await db.collection(DEVICES).where({ deleted: _.neq(true) }).field({
       _id: true,
       name: true,
+      location: true,
+      area: true,
       status: true
     }).limit(1000).get()
-    const mainDeviceAreas = buildMainDeviceAreas(devicesRes.data, new Set(), new Set())
+    const visitorDevices = devicesRes.data.filter(device => MAIN_DEVICE_AREAS.some(area =>
+      area.title === (device.location || device.area) && area.names.includes(normalizeDeviceName(device.name))))
+    const total = visitorDevices.length
+    const fault = visitorDevices.filter(device => device.status === 'fault').length
+    const online = total - fault
+    const mainDeviceAreas = buildMainDeviceAreas(visitorDevices, new Set(), new Set())
       .filter(area => VISITOR_AREA_KEYS.includes(area.key))
     return ok({
       visitorView: true,
-      totalDevices: mainDeviceAreas.reduce((sum, area) => sum + area.devices.length, 0),
+      totalDevices: total,
       pendingMaintain: 0,
       pendingRepair: 0,
       maintenanceTypes: [],
       todos: [],
-      statusOverview: null,
+      statusOverview: { total, online: { count: online, percent: percent(online, total) }, fault: { count: fault, percent: percent(fault, total) }, maintain: { count: 0, percent: 0 }, pie: [{ count: online, color: '#22C55E' }, { count: fault, color: '#EF4444' }] },
       mainDeviceAreas,
       energyDay: { total: 0, unit: 'kWh', data: [] },
       energyWeek: { total: 0, unit: 'kWh', data: [] },

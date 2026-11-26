@@ -1,4 +1,5 @@
 const auth = require('./utils/auth')
+require('./utils/page-guard')
 
 function getRoleName(role) {
   if (role === 'admin') return '管理员'
@@ -32,7 +33,7 @@ App({
       })
     }
     const userInfo = normalizeUserInfo(auth.getUserInfo())
-    if (userInfo && userInfo.role !== 'visitor') {
+    if (userInfo && (userInfo.role !== 'visitor' || userInfo.visitorExpiresAt > Date.now())) {
       this.globalData.userInfo = userInfo
       this.globalData.isLoggedIn = true
       auth.saveUserInfo(userInfo)
@@ -41,12 +42,27 @@ App({
     }
   },
 
+  onShow() {
+    if (!this.globalData.visitorSessionId || this.isVisitor() && this.globalData.userInfo.visitorExpiresAt <= Date.now()) {
+      this.globalData.visitorSessionId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14)
+      this.visitorWasHidden = false
+      if (this.isVisitor()) this.setUserInfo(null)
+    }
+    if (this.isVisitor()) this.setUserInfo(this.globalData.userInfo)
+  },
+
+  onHide() {},
+
   setUserInfo(userInfo) {
     const normalized = normalizeUserInfo(userInfo)
     this.globalData.userInfo = normalized
     this.globalData.isLoggedIn = !!normalized
+    if (this.visitorExpiryTimer) clearTimeout(this.visitorExpiryTimer)
+    if (normalized && normalized.role === 'visitor') {
+      this.visitorExpiryTimer = setTimeout(() => { this.setUserInfo(null); this.globalData.visitorSessionId = null; this.onShow(); wx.switchTab({ url: '/pages/index/index' }) }, Math.max(0, normalized.visitorExpiresAt - Date.now()))
+    }
     this.globalData.aiEnabled = false
-    if (normalized && normalized.role !== 'visitor') {
+    if (normalized) {
       auth.saveUserInfo(normalized)
     } else {
       auth.clearUserInfo()

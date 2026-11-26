@@ -128,7 +128,9 @@ function sortRecords(a, b) {
 async function deleteCloudFiles(fileIDs = []) {
   const uniqueFileIDs = Array.from(new Set(fileIDs.filter(Boolean)))
   for (let i = 0; i < uniqueFileIDs.length; i += 50) {
-    await cloud.deleteFile({ fileList: uniqueFileIDs.slice(i, i + 50) })
+    const result = await cloud.deleteFile({ fileList: uniqueFileIDs.slice(i, i + 50) })
+    const failed = (result.fileList || []).filter(file => file.status !== 0 && file.status !== -503003)
+    if (failed.length) throw new Error('部分巡视照片删除失败，将在下次清理时重试')
   }
   return uniqueFileIDs.length
 }

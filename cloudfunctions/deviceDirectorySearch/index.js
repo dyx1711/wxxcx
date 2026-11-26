@@ -13,7 +13,8 @@ const VISITOR_DEVICE_NAMES = [
   '1#输水泵', '2#输水泵', '3#输水泵', '4#输水泵',
   '1#前加氯', '2#前加氯', '3#前加氯',
   '4#主加氯', '5#主加氯', '6#主加氯',
-  '7#补加氯', '8#补加氯', '9#补加氯'
+  '7#补加氯', '8#补加氯', '9#补加氯',
+  '1#反洗风机', '2#反洗风机', '1#曝气风机', '2#曝气风机', '3#曝气风机'
 ]
 
 function ok(data) {
@@ -30,7 +31,9 @@ async function getUser(openid) {
 }
 
 function canView(user) {
-  return user && (user.role === 'visitor' || user.role === 'admin' || user.permissions && user.permissions.canView)
+  return user && (user.role === 'visitor'
+    ? user.visitorApproved === true && user.visitorExpiresAt > Date.now()
+    : user.role === 'admin' || user.permissions && user.permissions.canView)
 }
 
 function isVisitor(user) {
@@ -38,16 +41,13 @@ function isVisitor(user) {
 }
 
 function isVisitorDevice(device = {}) {
-  return VISITOR_DEVICE_NAMES.includes(normalizeDisplayName(device.name))
+  const name = normalizeDisplayName(device.name)
+  const expectedArea = name.includes('输水泵') ? AREA_ORDER[0] : name.includes('加氯') ? AREA_ORDER[1] : AREA_ORDER[2]
+  return VISITOR_DEVICE_NAMES.includes(name) && (device.location || device.area) === expectedArea
 }
 
 function getVisitorDevices(devices = []) {
-  const byName = devices.reduce((map, device) => {
-    const name = normalizeDisplayName(device.name)
-    if (VISITOR_DEVICE_NAMES.includes(name) && !map[name]) map[name] = device
-    return map
-  }, {})
-  return VISITOR_DEVICE_NAMES.map(name => byName[name]).filter(Boolean)
+  return devices.filter(isVisitorDevice)
 }
 
 function normalizeDisplayName(value = '') {

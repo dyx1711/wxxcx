@@ -47,6 +47,16 @@ exports.main = async (event = {}) => {
   const whitelistRes = await db.collection(WHITELIST).where({ openid }).limit(1).get()
   const whitelist = whitelistRes.data[0]
   const visitorRequested = event.action === 'visitor'
+  let visitorApplication = null
+  if (visitorRequested && (!whitelist || whitelist.status === 'disabled')) {
+    const sessionId = String(event.sessionId || '')
+    if (!/^[a-zA-Z0-9-]{8,60}$/.test(sessionId)) return fail(403, '请重新提交本次访问申请', { openid })
+    const application = await db.collection('visitor_applications').where({ _id: `${openid}_${sessionId}` }).limit(1).get()
+    visitorApplication = application.data[0]
+    if (!visitorApplication || visitorApplication.status !== 'approved') {
+      return fail(403, '请先提交访问申请，等待管理员同意', { openid })
+    }
+  }
 
   if (!visitorRequested && !isFirstUser && (!whitelist || whitelist.status === 'disabled')) {
     return fail(403, '当前微信用户未加入白名单，请联系管理员', { openid, unionid })
@@ -56,16 +66,22 @@ exports.main = async (event = {}) => {
   const role = activeWhitelist
     ? (whitelist.role || 'viewer')
     : (visitorRequested ? 'visitor' : (isFirstUser ? 'admin' : 'viewer'))
+  if (role === 'visitor' && visitorApplication) {
+    const consumed = await db.collection('visitor_applications').where({ _id: visitorApplication._id, status: 'approved' }).update({ data: { status: 'used', usedAt: now, updatedAt: now } })
+    if (!consumed.stats.updated) return fail(403, '本次批准已使用，请重新申请', { openid })
+  }
   const permissions = role === 'visitor'
     ? { canView: false, canEdit: false, canManage: false }
     : normalizePermissions(role, whitelist && whitelist.permissions)
   const userInfo = {
     openid,
     unionid,
-    nickName: (whitelist && whitelist.name) || profile.nickName || (role === 'visitor' ? '访问者' : '微信用户'),
+    nickName: (whitelist && whitelist.name) || (visitorApplication && visitorApplication.name) || profile.nickName || '微信用户',
     avatarUrl: profile.avatarUrl || '',
     company: (whitelist && whitelist.company) || '未设置',
-    department: (whitelist && whitelist.department) || '未设置',
+    department: (whitelist && whitelist.department) || (visitorApplication && visitorApplication.department) || '未设置',
+    visitorApproved: role === 'visitor' && !!visitorApplication,
+    visitorExpiresAt: role === 'visitor' ? Date.now() + 60 * 60 * 1000 : 0,
     role,
     roleName: getRoleName(role),
     permissions,
@@ -112,5 +128,11 @@ exports.main = async (event = {}) => {
     })
   }
 
+  if (role === 'visitor') {
+    await db.collection('visitor_access_records').add({ data: {
+      openid, name: userInfo.nickName, department: userInfo.department,
+      createdAt: now, retained: false
+    } })
+  }
   return ok(userInfo)
 }

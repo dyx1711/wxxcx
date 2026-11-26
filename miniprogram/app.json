@@ -16,7 +16,8 @@
     "pages/ai-logs/ai-logs",
     "pages/energy-report/energy-report",
     "pages/settings/settings",
-    "pages/about/about"
+    "pages/about/about",
+    "pages/visitor-admin/visitor-admin"
   ],
   "window": {
     "navigationBarBackgroundColor": "#ffffff",

@@ -4,7 +4,8 @@ const memoryCache = {}
 const pendingRequests = {}
 
 function cacheKey(name, data = {}) {
-  return `${name}:${JSON.stringify(data)}`
+  const user = getApp().globalData.userInfo
+  return `${user && user.openid || ''}:${user && user.role || ''}:${name}:${JSON.stringify(data)}`
 }
 
 function callCloud(name, data = {}) {
@@ -56,7 +57,7 @@ function login(profile = {}) {
 }
 
 function enterVisitor() {
-  return mutateCloud('userLogin', { action: 'visitor' })
+  return mutateCloud('userLogin', { action: 'visitor', sessionId: getApp().globalData.visitorSessionId })
 }
 
 function getHomeData() {
@@ -236,6 +237,7 @@ function getAiLogs(params = {}) {
 }
 
 module.exports = {
+  visitorAccess: (params = {}) => mutateCloud('visitorAccess', { ...params, sessionId: getApp().globalData.visitorSessionId }),
   login,
   enterVisitor,
   getHomeData,

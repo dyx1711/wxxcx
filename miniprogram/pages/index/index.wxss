@@ -707,3 +707,12 @@
   color: #D1D5DB;
   margin-top: 8rpx;
 }
+
+.visitor-energy-preview { position: relative; height: 280rpx; overflow: hidden; border-radius: 20rpx; margin-top: 24rpx; }
+.visitor-energy-image { width: 100%; height: 100%; filter: blur(1px); opacity: .9; }
+.visitor-energy-glass { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: rgba(245,249,255,.22); backdrop-filter: blur(1px); display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 28rpx; }
+.visitor-application-form { width: 100%; box-sizing: border-box; background: #fff; border-radius: 24rpx; padding: 32rpx; display: flex; flex-direction: column; gap: 24rpx; text-align: left; }
+.visitor-application-form input { background: #f3f4f6; border-radius: 12rpx; padding: 0 24rpx; height: 96rpx; line-height: 96rpx; box-sizing: border-box; font-size: 28rpx; }
+.visitor-application-form button { width: 100%; }
+
+.visitor-mode-banner + .metrics { margin-top: 24rpx; }

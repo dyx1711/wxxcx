@@ -1,0 +1,23 @@
+<view class="page">
+  <block wx:if="{{isAdmin}}">
+    <text wx:if="{{mode === 'applications'}}" class="page-tip">{{mode === 'applications' ? '访客认证有效期为登录后1小时。申请满30天自动删除。' : '记录每次成功进入访客体验的时间；标记保留后需先取消保留才能删除。'}}</text>
+    <view class="record-card" wx:for="{{items}}" wx:key="_id">
+      <view class="record-heading"><text class="record-name">{{item.name}}</text><text class="badge">{{mode === 'applications' ? item.statusText : (item.retained ? '已保留' : '访问记录')}}</text></view>
+      <text class="record-detail">部门：{{item.department}}</text>
+      <text class="record-detail">{{mode === 'applications' ? '申请/更新时间' : '访问时间'}}：{{item.timeText}}</text>
+      <text class="record-openid" bindtap="copyOpenid" data-openid="{{item.openid}}">OpenID：{{item.openid}}（点击复制）</text>
+      <view wx:if="{{mode === 'applications' && item.status === 'pending'}}" class="actions">
+        <button size="mini" disabled="{{busy || loading}}" data-id="{{item._id}}" data-action="reject" bindtap="review">拒绝</button>
+        <button size="mini" type="primary" disabled="{{busy || loading}}" data-id="{{item._id}}" data-action="approve" bindtap="review">同意</button>
+      </view>
+      <view wx:if="{{mode === 'records'}}" class="actions">
+        <button size="mini" class="delete-button" disabled="{{busy || loading}}" data-id="{{item._id}}" bindtap="deleteRecord">删除</button>
+      </view>
+    </view>
+    <view wx:if="{{loading}}" class="empty-state">正在加载…</view>
+    <view wx:elif="{{error}}" class="empty-state"><button bindtap="retry">加载失败，点击重试</button></view>
+    <view wx:elif="{{!items.length}}" class="empty-state">{{mode === 'applications' ? '暂无访问申请' : '暂无访问记录'}}</view>
+    <view wx:else class="empty-state">{{hasMore ? '上拉加载更多' : '已显示全部'}}</view>
+  </block>
+  <view wx:else class="empty-state">仅管理员可使用</view>
+</view>

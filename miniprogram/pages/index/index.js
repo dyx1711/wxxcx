@@ -12,6 +12,11 @@ Page({
     identityError: false,
     visitorOpenid: '',
     visitorEntering: false,
+    visitorName: '',
+    visitorDepartment: '',
+    applicationStatus: 'loading',
+    applicationLoading: false,
+    applicationSubmitting: false,
     loading: true,
     dateStr: '',
     userInfo: null,
@@ -33,7 +38,10 @@ Page({
       if (tabBar.syncRole) tabBar.syncRole(app.globalData.userInfo && app.globalData.userInfo.role)
     }
     const isVisitor = app.isVisitor()
-    const needsIdentityReset = this.data.isLoggedIn && !app.globalData.isLoggedIn
+    const sessionChanged = this.visitorSessionId !== app.globalData.visitorSessionId
+    this.visitorSessionId = app.globalData.visitorSessionId
+    const needsIdentityReset = sessionChanged || this.data.isLoggedIn && !app.globalData.isLoggedIn
+    if (sessionChanged) this.setData({ applicationStatus: 'loading', visitorName: '', visitorDepartment: '' })
     this.setData({
       isLoggedIn: app.globalData.isLoggedIn,
       isVisitor,
@@ -48,6 +56,7 @@ Page({
     } else {
       this.setData({ loading: false })
       this.loadIdentity()
+      if (this.data.visitorOpenid) this.loadVisitorApplication()
     }
   },
 
@@ -82,6 +91,7 @@ Page({
           identityChecked: true,
           identityLoading: false
         })
+        this.loadVisitorApplication()
         return
       }
       this.setData({ identityChecked: true, identityLoading: false, identityError: true })
@@ -95,6 +105,49 @@ Page({
     this.loadIdentity()
   },
 
+  async loadVisitorApplication() {
+    if (this.data.applicationLoading) return
+    this.setData({ applicationLoading: true })
+    try {
+      const res = await api.visitorAccess({ action: 'status' })
+      if (res.code !== 0) throw new Error(res.message)
+      this.setData({
+        applicationStatus: res.data.status,
+        visitorName: res.data.name || this.data.visitorName,
+        visitorDepartment: res.data.department || this.data.visitorDepartment
+      })
+    } catch (error) {
+      this.setData({ applicationStatus: 'error' })
+      wx.showToast({ title: '获取申请状态失败，请重试', icon: 'none' })
+    } finally {
+      this.setData({ applicationLoading: false })
+    }
+  },
+
+  onVisitorNameInput(e) { this.setData({ visitorName: e.detail.value }) },
+  onVisitorDepartmentInput(e) { this.setData({ visitorDepartment: e.detail.value }) },
+
+  async submitVisitorApplication() {
+    if (this.data.applicationSubmitting) return
+    const name = this.data.visitorName.trim()
+    const department = this.data.visitorDepartment.trim()
+    if (!name || !department) {
+      wx.showToast({ title: '请填写部门和姓名', icon: 'none' })
+      return
+    }
+    this.setData({ applicationSubmitting: true })
+    try {
+      const res = await api.visitorAccess({ action: 'submit', name, department })
+      if (res.code !== 0) throw new Error(res.message)
+      this.setData({ applicationStatus: res.data.status })
+      wx.showToast({ title: '申请已提交', icon: 'success' })
+    } catch (error) {
+      wx.showToast({ title: error.message || '提交失败，请重试', icon: 'none' })
+    } finally {
+      this.setData({ applicationSubmitting: false })
+    }
+  },
+
   copyOpenid() {
     const openid = this.data.visitorOpenid || this.data.userInfo && this.data.userInfo.openid
     if (openid) wx.setClipboardData({ data: openid })
@@ -102,6 +155,7 @@ Page({
 
   handleVisitorEntry() {
     if (!this.data.visitorOpenid || this.data.visitorEntering) return
+    if (this.data.applicationStatus !== 'approved') return this.loadVisitorApplication()
     wx.showModal({
       title: '访问者模式说明',
       content: '访问者仅能浏览指定设备和基本信息，维修指南文件可以打开，其余功能不可用。完整体验请告知管理员您的 OpenID。',
@@ -264,27 +318,40 @@ Page({
     this.goPendingMaintain()
   },
 
+  visitorUnavailable() {
+    wx.showToast({ title: '访问者模式不可用', icon: 'none' })
+  },
+
+  requireFormalLogin() {
+    wx.showToast({ title: '正式登录可查看', icon: 'none' })
+  },
+
   goWorkorders() {
+    if (this.data.isVisitor) return this.requireFormalLogin()
     if (!app.checkLogin(true)) return
     wx.navigateTo({ url: '/pages/my-workorders/my-workorders' })
   },
 
   goPendingMaintain() {
+    if (this.data.isVisitor) return this.visitorUnavailable()
     if (!app.checkLogin(true)) return
     wx.navigateTo({ url: '/pages/my-workorders/my-workorders?status=pending&repairType=maintain' })
   },
 
   goPendingRepair() {
+    if (this.data.isVisitor) return this.visitorUnavailable()
     if (!app.checkLogin(true)) return
     wx.navigateTo({ url: '/pages/my-workorders/my-workorders?status=pending&repairType=repair' })
   },
 
   goEnergyReport() {
+    if (this.data.isVisitor) return this.requireFormalLogin()
     if (!app.checkLogin(true)) return
     wx.navigateTo({ url: '/pages/energy-report/energy-report' })
   },
 
   goAiKnowledge() {
+    if (this.data.isVisitor) return this.visitorUnavailable()
     if (!app.checkLogin(true) || !this.data.aiEnabled) return
     wx.navigateTo({ url: '/pages/ai-assistant/ai-assistant?action=askKnowledge' })
   },
