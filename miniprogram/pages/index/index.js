@@ -174,7 +174,7 @@ Page({
         wx.showToast({ title: res.message || '进入失败，请重试', icon: 'none' })
         return
       }
-      app.setUserInfo(res.data)
+      if (app.setUserInfo(res.data) === false) return
       const isVisitor = res.data.role === 'visitor'
       this.setData({
         isLoggedIn: true,

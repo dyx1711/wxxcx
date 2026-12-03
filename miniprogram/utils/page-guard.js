@@ -18,11 +18,16 @@ Page = function (options) {
     return false
   }
   options.onLoad = function (...args) {
+    this.entryLoadArgs = args
     this.entryBlocked = !allowPage(this)
     if (!this.entryBlocked && onLoad) return onLoad.apply(this, args)
   }
   options.onShow = function (...args) {
-    if (this.entryBlocked || !allowPage(this)) return
+    if (!allowPage(this)) return
+    if (this.entryBlocked) {
+      this.entryBlocked = false
+      if (onLoad) onLoad.apply(this, this.entryLoadArgs || [])
+    }
     if (onShow) return onShow.apply(this, args)
   }
   return registerPage(options)

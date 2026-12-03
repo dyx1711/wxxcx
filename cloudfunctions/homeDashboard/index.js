@@ -203,8 +203,16 @@ function buildRecentTrend(records, periodType) {
   const keys = recentKeys(periodType)
   const bucket = {}
   records.forEach(item => {
-    if (item.periodType !== periodType) return
-    bucket[item.periodKey] = (bucket[item.periodKey] || 0) + Number(item.energy || 0)
+    // 能耗录入保存日数据，周/月视图由日期汇总，不能只读取周/月记录。
+    const sourceType = item.periodType || 'day'
+    let key = item.periodKey
+    if (sourceType === 'day') {
+      const date = new Date(`${key}T00:00:00`)
+      if (Number.isNaN(date.getTime())) return
+      if (periodType === 'week') key = weekKey(date)
+      if (periodType === 'month') key = monthKey(date)
+    } else if (sourceType !== periodType) return
+    bucket[key] = (bucket[key] || 0) + Number(item.energy || 0)
   })
   const values = keys.map(key => Number((bucket[key] || 0).toFixed(2)))
   const max = Math.max(...values, 1)

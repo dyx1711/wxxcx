@@ -2,6 +2,16 @@ const api = require('../../services/api')
 
 const app = getApp()
 
+function showSubmitError(error) {
+  const detail = error && (error.message || error.errMsg) || '云函数未返回有效结果'
+  let message = detail
+  if (/FUNCTION_NOT_FOUND|function.*not.*found/i.test(detail)) message = '报修云函数未部署，请部署 repairWorkOrder 后重试。'
+  else if (/collection.*(not exist|不存在)|DATABASE_COLLECTION_NOT_EXIST/i.test(detail)) message = '云数据库缺少集合，请检查 repair_workorders、users、devices 集合是否已创建。'
+  else if (/timeout|超时/i.test(detail)) message = '提交超时，请先在工单列表确认是否已创建，避免重复提交。'
+  console.error('workorder submission failed', error)
+  wx.showModal({ title: '报修提交失败', content: message, showCancel: false })
+}
+
 Page({
   data: {
     loading: false,
@@ -136,6 +146,7 @@ Page({
   },
 
   async saveWorkorder() {
+    if (this.data.saving || this.data.uploading) return
     const form = this.data.form
     if (!form.deviceName || !form.title || !form.description) {
       wx.showToast({ title: '请填写设备、标题和描述', icon: 'none' })
@@ -146,15 +157,15 @@ Page({
     try {
       const res = await api.saveWorkorder(form)
       wx.hideLoading()
-      if (res.code === 0) {
+      if (res && res.code === 0) {
         wx.showToast({ title: '已提交', icon: 'success' })
         setTimeout(() => wx.navigateBack(), 700)
       } else {
-        wx.showToast({ title: res.message || '提交失败', icon: 'none' })
+        showSubmitError({ message: res && res.message })
       }
     } catch (e) {
       wx.hideLoading()
-      wx.showToast({ title: '提交失败', icon: 'none' })
+      showSubmitError(e)
     }
     this.setData({ saving: false })
   }

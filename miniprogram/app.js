@@ -43,10 +43,13 @@ App({
   },
 
   onShow() {
-    if (!this.globalData.visitorSessionId || this.isVisitor() && this.globalData.userInfo.visitorExpiresAt <= Date.now()) {
+    if (this.isVisitor() && !(this.globalData.userInfo.visitorExpiresAt > Date.now())) {
+      this.setUserInfo(null)
+      this.globalData.visitorSessionId = null
+    }
+    if (!this.globalData.visitorSessionId) {
       this.globalData.visitorSessionId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14)
       this.visitorWasHidden = false
-      if (this.isVisitor()) this.setUserInfo(null)
     }
     if (this.isVisitor()) this.setUserInfo(this.globalData.userInfo)
   },
@@ -55,6 +58,10 @@ App({
 
   setUserInfo(userInfo) {
     const normalized = normalizeUserInfo(userInfo)
+    if (normalized && normalized.role === 'visitor' && !(Number(normalized.visitorExpiresAt) > Date.now())) {
+      wx.showToast({ title: '访客认证已失效，请重新申请；若刚获批，请管理员更新登录云函数', icon: 'none' })
+      return false
+    }
     this.globalData.userInfo = normalized
     this.globalData.isLoggedIn = !!normalized
     if (this.visitorExpiryTimer) clearTimeout(this.visitorExpiryTimer)
@@ -67,6 +74,7 @@ App({
     } else {
       auth.clearUserInfo()
     }
+    return true
   },
 
   checkLogin(showTip) {
